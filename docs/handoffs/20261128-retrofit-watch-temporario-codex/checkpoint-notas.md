@@ -19,3 +19,4 @@
 > É o que a próxima sessão lê para não repetir um erro que já custou caro.
 
 - 2026-11-28 20:27 · `I1` · Base `7ea8e8a` contém L3. Com Git privado herdado, o gate de base falhou e as fixtures moveram a ponta local. A ponta original e a árvore foram conferidas após restaurar as refs afetadas. Sem `GIT_DIR` e `GIT_WORK_TREE`, o gate passou. O lançador devolveu `isolated` e preservou o rc 37 e os fluxos. A descoberta ampla em `68b1ffa` executou 658 testes sem pulos, rc 0.
+2026-11-28 20:44 · `R1` · REVIEW r1: agrupa os achados #1 e #2 de SIGTERM. O sinal ao PID não encerrou a suíte durante a prova e, na criação, deixou o temporário. As duas regressões e a redescoberta ampla fecham o incremento.
