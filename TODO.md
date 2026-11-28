@@ -209,7 +209,7 @@ seção. Análise longa mora em `docs/`, e o item aponta com `Fonte:`.
   Direção: na triagem da prosa histórica, apontar para a receita isolada e manter a evidência da execução.
   Fonte: `docs/handoffs/20261125-retrofit-watch-atribuicao/40-review-r7.md` — descoberto por
   `sdd-reviewer` na missão `20261125-retrofit-watch-atribuicao` (2026-11-27)
-  RECURRED 2: 20261127-retrofit-watch-050 (2026-11-28); 20261127-retrofit-watch-050/R11 (2026-11-28)
+  RECURRED 3: 20261127-retrofit-watch-050 (2026-11-28); 20261127-retrofit-watch-050/R11 (2026-11-28); chewiesoft-marketplace/20261128-retrofit-watch-temporario-codex (2026-11-28)
 
 - [ ] **Estado intermediário inverte a precedência do slash** —
   `plugins/retrofit-watch/skills/retrofit-watch/scripts/retrofit_watch.py:541` (`slash_prior_calls`) —
@@ -221,7 +221,8 @@ seção. Análise longa mora em `docs/`, e o item aponta com `Fonte:`.
 - [ ] **A suíte ampla da retrofit-watch precisa de um temporário fora de Git** —
   `plugins/retrofit-watch/skills/retrofit-watch/scripts/rw_store.py:328` (`_harvest_dir`) —
   o marcador ancestral `/tmp/.git` no sandbox invalida fixtures de colheita na base e na candidata.
-  Direção: prover um pai temporário gravável sem marcador Git para repetir as provas sem alterar a guarda.
+  Direção: prover um pai temporário gravável sem marcador Git
+  para repetir as provas sem alterar a guarda. RESOLVED by 68b1ffa
   Fonte: `docs/handoffs/20261127-retrofit-watch-050/20-handoff-exec.md` —
   descoberto por `sdd-executor` na missão `20261127-retrofit-watch-050` (2026-11-28)
 
