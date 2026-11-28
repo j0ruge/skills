@@ -54,3 +54,4 @@
 - 2026-11-28 19:47 ·  · QA  após confirmar que o diff não chega ao usuário. O teste dirigido e a suíte configurada passaram. O TODO preserva as seis recorrências e aponta para .
 - 2026-11-28 19:47 · `QA` · Complemento à nota anterior, que saiu sem identificadores. QA `skipped` por não haver mudança visível. O teste dirigido e a suíte configurada passaram. O TODO preserva as seis recorrências e aponta para `d414305`.
 2026-11-28 19:54 · `REVIEW r1` · Caso dirigido e suíte verdes. Um achado de prosa foi ao backlog, sem incrementos de conserto.
+- 2026-11-28 19:59 · `DOCS` · Checklist concluído sem alterar documentação de produto. A suíte, o teste dirigido e a validação do TODO passaram. A resolução conserva as seis recorrências.
