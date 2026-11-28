@@ -15,7 +15,7 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from test_retrofit_watch import (  # noqa: E402
-    SCRIPT, WINDOWS_STDIO, HookHarness, World, commit_all, init_repo, make_skill, skill_typed,
+    SCRIPT, WINDOWS_STDIO, HookHarness, World, commit_all, identified_load, init_repo, make_skill, skill_typed,
     skill_via_tool, tool, with_entrypoint)
 from test_auto_formats import lesson, parecer, pedido  # noqa: E402
 
@@ -203,8 +203,9 @@ class AutoStopTest(HookHarness, unittest.TestCase):
     def test_second_skill_of_the_same_plugin_is_recorded(self):
         second = make_skill(self.w.mkt_skill.parent, "pr-review")
         self.auto_on(manual=["pr-review"])
-        self.write(with_entrypoint(skill_via_tool("codereview:coderabbit-pr", self.w.mkt_skill), "cli"),
-                   skill_via_tool("codereview:pr-review", second), *[tool()] * 6)
+        self.write(with_entrypoint(
+            identified_load("codereview:coderabbit-pr", self.w.mkt_skill, "msg_1", "toolu_1"), "cli"),
+            identified_load("codereview:pr-review", second, "msg_2", "toolu_2"), *[tool()] * 6)
         out = self.run_hook(mode=BYPASS)
         entry = self.state()["skills"]["full:codereview"]
         self.assertEqual(entry["skills"], ["coderabbit-pr", "pr-review"])

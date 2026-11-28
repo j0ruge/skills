@@ -214,7 +214,7 @@ seção. Análise longa mora em `docs/`, e o item aponta com `Fonte:`.
 - [ ] **A fixture de duas skills full do mesmo plugin já falha na base** —
   `plugins/retrofit-watch/skills/retrofit-watch/tests/test_auto_mode.py:203`
   (`test_second_skill_of_the_same_plugin_is_recorded`) — a segunda skill não entra no estado em `6d72029`.
-  Direção: verificar se os IDs das duas cargas na fixture representam chamadas distintas no Stop da 0.4.1.
+  Direção: usar IDs distintos nas duas cargas da fixture. RESOLVED by d414305
   Fonte: `docs/handoffs/20261127-retrofit-watch-050/checkpoint-notas.md` — descoberto por
   `sdd-executor` na missão `20261127-retrofit-watch-050` (2026-11-28)
   RECURRED 6: 20261127-retrofit-watch-050/I2 (2026-11-28); 20261127-retrofit-watch-050/I3 (2026-11-28); 20261127-retrofit-watch-050/I4 (2026-11-28); 20261127-retrofit-watch-050/R15 (2026-11-28); 20261127-retrofit-watch-050/R16 (2026-11-28); 20261127-retrofit-watch-050/R17 (2026-11-28)
