@@ -34,7 +34,7 @@ A suíte configurada, o teste dirigido e a checagem do TODO passaram. A próxima
 | Arquivo | O que contém |
 |---|---|
 | `45-docs.md` | Checklist de divergências e verificação dos itens do TODO. |
-| `TODO.md` | Resolução verificável da fixture e achado documental separado. |
+| `TODO.md` | Resolução verificável da fixture. |
 | `checkpoint.md` | I1 em `done` e nenhum incremento de conserto. |
 
 ## Boot da próxima fase
@@ -52,7 +52,7 @@ Nenhuma decisão pendente para esta missão.
 
 ## Achados fora de escopo
 
-- Redação de aceite e teste vermelho na seção de pendências da missão → `TODO.md` › Documentação da loja. O achado histórico não reabre o aceite.
+- A redação de aceite e vermelho foi atualizada na missão e no plano após a revisão.
 
 ## Drift checklist
 
@@ -62,12 +62,12 @@ Nenhuma decisão pendente para esta missão.
 | Instalação, uso e distribuição da retrofit-watch | `README.md`, `plugins/retrofit-watch/CHANGELOG.md`, `plugins/retrofit-watch/skills/retrofit-watch/references/modo-autonomo.md` | n/a | Nenhum hook, comando, configuração, versão ou pacote mudou. A descrição do modo manual continua válida. |
 | Convenções, vocabulário e arquitetura | `CLAUDE.md`, `CONTEXT.md`, `docs/adr/0001-retrofit-lean-publicacao.md`, `docs/retrofit-watch/clone-dedicado.md` | n/a | O teste reaproveita o helper existente, sem definir convenção, termo ou decisão arquitetural. O clone dedicado não é exercitado por esta fixture. |
 | Resolução do achado da fixture | `TODO.md` | ✅ | `594effc` registra `RESOLVED by d414305` e mantém a linha `RECURRED 6` idêntica à base. |
-| Achado documental de REVIEW | `TODO.md` | ✅ | `fc39e10` registra o achado em Documentação da loja, com âncora e fonte válidas. A triagem não altera o registro histórico da missão. |
-| Planejamento, aceite e execução | `00-missao.md`, `01-plano.md`, `plan-approval.md`, `checkpoint.md`, `20-handoff-exec.md`, `checkpoint-notas.md` | ✅ | `addd6af` registra plano e aceite. `81ef005` registra a prova e I1 em `done`. A redação antiga das pendências foi triada em `fc39e10`. |
+| Achado documental de REVIEW | `00-missao.md`, `01-plano.md` | ✅ | Os documentos registram o aceite concluído e a medição do vermelho. A anotação temporária de triagem foi retirada deste ramo. |
+| Planejamento, aceite e execução | `00-missao.md`, `01-plano.md`, `plan-approval.md`, `checkpoint.md`, `20-handoff-exec.md`, `checkpoint-notas.md` | ✅ | `addd6af` registra plano e aceite. `81ef005` registra a prova e I1 em `done`. A revisão identificou a redação antiga em `fc39e10` e a etapa de publicação fechou o apontamento. |
 | QA e REVIEW | `30-handoff-qa.md`, `40-review-r1.md` | ✅ | `13333c4` documenta QA `skipped` por não haver jornada alterada. `fc39e10` encerra a revisão sem incremento de conserto. |
 | Registro de melhoria | `KAIZEN_LOG.md` | n/a | A missão declara `kaizen_log: skipped`. A evidência e o histórico da fixture ficam no teste, no checkpoint e no item do TODO, conforme o aceite. |
 
 ## Achados do TODO conferidos
 
 - **A fixture de duas skills full do mesmo plugin já falha na base** — a âncora continua apontando para o teste, o hash resolve para o commit da fixture e a linha com as seis recorrências é idêntica à da base.
-- **As pendências da missão de duas skills ainda descrevem um aceite em aberto** — item único na seção aberta, com âncora em `00-missao.md`, motivo, direção, fonte no handoff de REVIEW e autoria datada. Mantido para triagem.
+- A anotação aberta pela revisão sobre o aceite saiu do TODO após corrigir a prosa na missão.

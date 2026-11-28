@@ -67,4 +67,4 @@ Código do produto, helpers compartilhados, outras fixtures, novos testes, confi
 
 ## Pendências para o humano
 
-O aceite segue pelo gate regular, com `aprovacao:` em branco. A dispensa de K8 já foi decidida. A evidência de `--red` deve ser colhida após a materialização dos rascunhos, antes da correção.
+O worker registrou o aceite em `addd6af` sob delegação full e confirmou o vermelho de I1 antes da correção. A resolução da fixture está no TODO e será retirada no pós-merge.
