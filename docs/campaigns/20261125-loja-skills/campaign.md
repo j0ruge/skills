@@ -31,7 +31,9 @@ Em transcript sintético na revisão `ba3da3c`, não houve pedido de retro em ne
   `PHASE_ENGINE=codex sdd preflight` no worktree. O worker usa `PHASE_ENGINE=codex` ao lançar `sdd run`.
 - O `TEST_CMD` roda a suíte da loja e `test_retrofit_watch.py`, que cobre atribuição. Os testes
   do modo autônomo e de publicação da retrofit-watch não fazem parte deste gate.
-  Para a suíte completa do plugin, use um `TMPDIR` sem ancestral com marcador `.git`.
+  Para rodar a suíte completa sob demanda no sandbox Codex, execute
+  `bash scripts/test-retrofit-watch.sh` da raiz da loja. O comando usa um diretório privado
+  em `/dev/shm` fora de Git e o remove ao sair, mesmo se a suíte falhar.
 - As três provas reais em `test_codex_distribution.py` precisam criar um namespace Bubblewrap.
   Rode-as no host com `python3 -m unittest discover -s tests -p 'test_codex_distribution.py'`.
   O sandbox do Codex não permite o Bubblewrap aninhado.
