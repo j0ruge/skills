@@ -235,6 +235,13 @@ seção. Análise longa mora em `docs/`, e o item aponta com `Fonte:`.
 
 ### Documentação da loja
 
+- [ ] **As pendências da missão de duas skills ainda descrevem um aceite em aberto** —
+  `docs/handoffs/20261128-retrofit-watch-fixture-duas-skills/00-missao.md:70` (`aprovacao:`)
+  — A seção de pendências ainda pede o aceite e o vermelho que a missão já registra.
+  Direção: distinguir o registro concluído da pendência histórica na triagem de documentação.
+  Fonte: `docs/handoffs/20261128-retrofit-watch-fixture-duas-skills/40-review-r1.md` —
+  descoberto por `sdd-reviewer` na missão `20261128-retrofit-watch-fixture-duas-skills` (2026-11-28)
+
 - [ ] **Separar o histórico de releases da tabela de plugins no README** —
   `README.md:147` (`Available Plugins`) — a tabela repete notas de várias versões e dificulta comparar plugins.
   Direção: manter nome, versão, descrição curta e links na tabela. Preservar detalhes nos changelogs e referências.

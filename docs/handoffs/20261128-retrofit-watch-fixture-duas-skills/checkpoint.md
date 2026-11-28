@@ -1,6 +1,6 @@
 ---
 missao: 20261128-retrofit-watch-fixture-duas-skills
-atualizado: 2026-11-28 19:42
+atualizado: 2026-11-28 19:54
 ---
 
 # Checkpoint — Duas skills full do mesmo plugin

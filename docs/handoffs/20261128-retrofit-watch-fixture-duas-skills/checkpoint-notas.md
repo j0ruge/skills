@@ -53,3 +53,4 @@
 - 2026-11-28 19:42 · `I1` · Vermelho em `addd6af` sem `pr-review`, verde após a correção em `d414305` e seis recorrências preservadas em `594effc`. A suíte passou após isolar `GIT_DIR` e `GIT_WORK_TREE`; as referências e a configuração Git afetadas pela primeira rodada foram restauradas.
 - 2026-11-28 19:47 ·  · QA  após confirmar que o diff não chega ao usuário. O teste dirigido e a suíte configurada passaram. O TODO preserva as seis recorrências e aponta para .
 - 2026-11-28 19:47 · `QA` · Complemento à nota anterior, que saiu sem identificadores. QA `skipped` por não haver mudança visível. O teste dirigido e a suíte configurada passaram. O TODO preserva as seis recorrências e aponta para `d414305`.
+2026-11-28 19:54 · `REVIEW r1` · Caso dirigido e suíte verdes. Um achado de prosa foi ao backlog, sem incrementos de conserto.
