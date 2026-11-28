@@ -34,6 +34,10 @@ Em transcript sintético na revisão `ba3da3c`, não houve pedido de retro em ne
   Para rodar a suíte completa sob demanda no sandbox Codex, execute
   `bash scripts/test-retrofit-watch.sh` da raiz da loja. O comando usa um diretório privado
   em `/dev/shm` fora de Git e o remove ao sair, mesmo se a suíte falhar.
+  Um SIGTERM ao PID do lançador cancela a suíte e remove o temporário. Se o processo da suíte
+  não encerrar em cerca de um segundo, o lançador força o encerramento. Para conferir só
+  a regressão de cancelamento, rode
+  `PYTHONPATH=tests/launcher python3 -B -m unittest test_retrofit_watch_launcher`.
 - As três provas reais em `test_codex_distribution.py` precisam criar um namespace Bubblewrap.
   Rode-as no host com `python3 -m unittest discover -s tests -p 'test_codex_distribution.py'`.
   O sandbox do Codex não permite o Bubblewrap aninhado.

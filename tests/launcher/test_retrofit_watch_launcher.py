@@ -1,0 +1,234 @@
+import os
+from pathlib import Path
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class LauncherCancellationTest(unittest.TestCase):
+    def setUp(self):
+        self.probe = Path(self.enterContext(tempfile.TemporaryDirectory(dir="/dev/shm")))
+        self.env = {
+            **os.environ,
+            "PATH": f"{self.probe}:{os.environ['PATH']}",
+            "PROBE": str(self.probe),
+            "TMPDIR": "/tmp",
+            "GIT_DIR": "/git-privado-sentinela",
+            "GIT_WORK_TREE": "/worktree-sentinela",
+        }
+        self.stub("python3", f"#!{sys.executable}\n" + """
+import os, pathlib, signal, subprocess, time
+
+probe = pathlib.Path(os.environ["PROBE"])
+tmp = pathlib.Path(os.environ["TMPDIR"])
+child = subprocess.Popen(["sleep", "60"])
+def stop(signum, frame):
+    try:
+        child.wait(timeout=1)
+        time.sleep(0.15)
+        (probe / "stopped").write_text(str(tmp.is_dir()))
+    finally:
+        if child.poll() is None:
+            child.kill()
+            child.wait()
+    raise SystemExit(0)
+
+signal.signal(signal.SIGTERM, stop)
+(probe / "suite.tmp").write_text(f"{os.getpid()}\\n{child.pid}\\n{tmp}\\n")
+(probe / "suite.tmp").rename(probe / "suite")
+time.sleep(60)
+""")
+        mktemp = shutil.which("mktemp")
+        self.stub("mktemp", f"""#!/usr/bin/env bash
+set -eu
+path=$({mktemp} "$@")
+printf '%s\\n' "$path" >> "$PROBE/paths"
+printf '%s\\n' "$path" > "$PROBE/allocated.tmp"
+mv "$PROBE/allocated.tmp" "$PROBE/allocated"
+while [[ ! -e $PROBE/release ]]; do sleep 0.01; done
+printf '%s\\n' "$path"
+""")
+
+    def stub(self, name, content):
+        path = self.probe / name
+        path.write_text(content)
+        path.chmod(0o700)
+
+    def start(self):
+        proc = subprocess.Popen(
+            ["bash", "scripts/test-retrofit-watch.sh"],
+            cwd=ROOT, env=self.env, start_new_session=True,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        self.addCleanup(self.cleanup, proc)
+        return proc
+
+    def cleanup(self, proc):
+        # O lançador sem a correção e os mutantes podem deixar processos e temporários.
+        suite = self.probe / "suite"
+        paths = self.probe / "paths"
+        try:
+            if suite.exists():
+                pid, child, _ = suite.read_text().splitlines()
+                for running in (pid, child):
+                    try:
+                        os.kill(int(running), signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.communicate(timeout=3)
+        finally:
+            if paths.exists():
+                for item in paths.read_text().splitlines():
+                    path = Path(item)
+                    if path.parent == Path("/dev/shm") and path.name.startswith("retrofit-watch."):
+                        shutil.rmtree(path, ignore_errors=True)
+
+    def ready(self, name):
+        path = self.probe / name
+        deadline = time.monotonic() + 3
+        while not path.exists() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertTrue(path.exists(), f"A sonda não registrou {name}")
+        return path.read_text().splitlines()
+
+    def assert_active_cancel(self, sig, target_group=False):
+        (self.probe / "release").touch()
+        proc = self.start()
+        pid, _, tmp = self.ready("suite")
+        self.assertTrue(Path(tmp).is_dir())
+        if target_group:
+            os.killpg(proc.pid, sig)
+        else:
+            proc.send_signal(sig)
+        self.assertEqual(proc.wait(timeout=3), 128 + sig)
+        self.assertEqual((self.probe / "stopped").read_text(), "True")
+        with self.assertRaises(ProcessLookupError):
+            os.kill(int(pid), 0)
+        self.assertFalse(Path(tmp).exists())
+
+    def test_sigterm_pid_stops_active_suite(self):
+        self.assert_active_cancel(signal.SIGTERM)
+
+    def test_sighup_pid_stops_active_suite(self):
+        self.assert_active_cancel(signal.SIGHUP)
+
+    def test_sigint_group_stops_active_suite(self):
+        self.assert_active_cancel(signal.SIGINT, target_group=True)
+
+    def test_sigquit_pid_stops_active_suite(self):
+        self.assert_active_cancel(signal.SIGQUIT)
+
+    def assert_allocation_cancel(self, target_group):
+        proc = self.start()
+        tmp, = self.ready("allocated")
+        self.assertTrue(Path(tmp).is_dir())
+        if target_group:
+            os.killpg(proc.pid, signal.SIGTERM)
+        else:
+            proc.terminate()
+        time.sleep(0.15)
+        (self.probe / "release").touch()
+        self.assertEqual(proc.wait(timeout=3), 143)
+        self.assertFalse((self.probe / "suite").exists())
+        self.assertFalse(Path(tmp).exists())
+
+    def test_sigterm_during_mktemp_removes_private_dir(self):
+        self.assert_allocation_cancel(target_group=False)
+
+    def test_sigterm_to_group_during_mktemp_removes_private_dir(self):
+        self.assert_allocation_cancel(target_group=True)
+
+    def test_sigterm_just_before_suite_start_is_not_lost(self):
+        self.stub("bash-env", """trap '[[ $BASH_COMMAND != "python3 -B -m unittest "* ]] || kill -TERM "$$"' DEBUG
+""")
+        self.env["BASH_ENV"] = str(self.probe / "bash-env")
+        (self.probe / "release").touch()
+        proc = self.start()
+        self.assertEqual(proc.wait(timeout=3), 143)
+        tmp, = self.ready("allocated")
+        self.assertFalse(Path(tmp).exists())
+
+    def assert_cancel_at_fork(self, setup=""):
+        self.stub("bash-env", setup + r"""trap '[[ $BASH_COMMAND != wait\ * || $BASH_SUBSHELL != 0 || ${sent:-} ]] || { sent=1; kill -TERM "$$"; }' DEBUG
+""")
+        (self.probe / "release").touch()
+        self.env["BASH_ENV"] = str(self.probe / "bash-env")
+        proc = self.start()
+        self.assertEqual(proc.wait(timeout=3), 143)
+        tmp, = self.ready("allocated")
+        self.assertFalse(Path(tmp).exists())
+
+    def test_sigterm_immediately_after_fork_stops_suite(self):
+        self.assert_cancel_at_fork()
+
+    def test_sigterm_immediately_after_fork_without_group_stops_suite(self):
+        self.assert_cancel_at_fork("""kill() {
+    [[ ${3:-} != -* ]] || return 1
+    builtin kill "$@"
+}
+""")
+
+    def test_cancel_stops_suite_even_if_it_misses_sigterm(self):
+        self.stub("python3", f"#!{sys.executable}\n" + """
+import os, pathlib, signal, time
+
+signal.signal(signal.SIGTERM, signal.SIG_IGN)
+probe = pathlib.Path(os.environ["PROBE"])
+(probe / "suite.tmp").write_text(f"{os.getpid()}\\n{os.getpid()}\\n{os.environ['TMPDIR']}\\n")
+(probe / "suite.tmp").rename(probe / "suite")
+time.sleep(60)
+""")
+        self.stub("bash-env", """wait() {
+    builtin wait "$@"
+    local status=$?
+    if [[ ${FUNCNAME[1]:-} == cancel && -d $TMPDIR ]]; then
+        : > "$PROBE/reaped"
+    fi
+    return "$status"
+}
+""")
+        self.env["BASH_ENV"] = str(self.probe / "bash-env")
+        (self.probe / "release").touch()
+        proc = self.start()
+        pid, _, tmp = self.ready("suite")
+        proc.terminate()
+        self.assertEqual(proc.wait(timeout=3), 143)
+        self.assertTrue((self.probe / "reaped").is_file())
+        with self.assertRaises(ProcessLookupError):
+            os.kill(int(pid), 0)
+        self.assertFalse(Path(tmp).exists())
+
+    def test_suite_failure_keeps_streams_status_and_cleanup(self):
+        self.stub("python3", """#!/usr/bin/env bash
+[[ ! -v GIT_DIR && ! -v GIT_WORK_TREE && $(stat -c %a "$TMPDIR") == 700 ]] || exit 81
+[[ $* == "-B -m unittest discover -s plugins/retrofit-watch/skills/retrofit-watch/tests -p test_*.py -v" ]] || exit 82
+printf 'saida\\n'
+printf 'diagnostico\\n' >&2
+exit 37
+""")
+        (self.probe / "release").touch()
+        proc = self.start()
+        self.assertEqual(proc.communicate(timeout=3), ("saida\n", "diagnostico\n"))
+        self.assertEqual(proc.returncode, 37)
+        tmp, = self.ready("allocated")
+        self.assertEqual(self.ready("paths"), [tmp])
+        self.assertFalse(Path(tmp).exists())
+
+    def test_mktemp_failure_keeps_diagnostic(self):
+        self.stub("mktemp", "#!/usr/bin/env bash\nexit 71\n")
+        proc = self.start()
+        out, err = proc.communicate(timeout=3)
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(out, "")
+        self.assertIn("Não foi possível criar o temporário privado", err)
