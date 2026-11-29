@@ -28,6 +28,10 @@ cancel() {
             kill -KILL -- "-$!" 2>/dev/null || kill -KILL "$!" 2>/dev/null
         fi
         wait "$!" 2>/dev/null
+        # O líder de threads pode virar zumbi sem que as demais tenham saído.
+        while ps -eL -o pgid=,stat= | awk -v group="$!" '$1 == group && $2 !~ /^[ZX]/ { active = 1 } END { exit !active }'; do
+            sleep 0.01
+        done
     fi
     exit "$1"
 }

@@ -160,6 +160,88 @@ while True:
         proc.communicate(timeout=0.3)
         self.assertEqual(select.select([child_fd], [], [], 0.3)[0], [child_fd])
 
+    def test_sigterm_waits_for_resistant_descendant_before_returning(self):
+        self.stub("python3", f"#!{sys.executable}\n" + """
+import ctypes, os, pathlib, signal, threading, time
+
+probe = pathlib.Path(os.environ["PROBE"])
+leader = os.getpid()
+if os.fork():
+    time.sleep(60)
+    raise SystemExit(0)
+
+# O pai fora do grupo mantém o zumbi observável até o fim da prova.
+os.setpgid(0, 0)
+keeper = os.getpid()
+child = os.fork()
+if child:
+    os.close(1)
+    os.close(2)
+    deadline = time.monotonic() + 8
+    while not (probe / "reap").exists() and time.monotonic() < deadline:
+        time.sleep(0.01)
+    try:
+        os.kill(child, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    os.waitpid(child, 0)
+    raise SystemExit(0)
+
+os.setpgid(0, leader)
+signal.signal(signal.SIGTERM, signal.SIG_IGN)
+
+def resist():
+    # O líder de threads pode aparentar ser zumbi enquanto outra thread ainda vive.
+    while pathlib.Path("/proc/self/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z":
+        time.sleep(0.01)
+    (probe / "keeper").write_text(str(keeper))
+    (probe / "suite.tmp").write_text(f"{leader}\\n{os.getpid()}\\n{os.environ['TMPDIR']}\\n")
+    (probe / "suite.tmp").rename(probe / "suite")
+    time.sleep(60)
+
+threading.Thread(target=resist).start()
+ctypes.CDLL(None).pthread_exit(None)
+""")
+        self.stub("bash-env", """kill() {
+    if [[ $1 == -KILL && ${3:-} == -* ]]; then
+        : > "$PROBE/kill-accepted"
+        return 0
+    fi
+    builtin kill "$@"
+}
+sleep() {
+    [[ ! -e $PROBE/kill-accepted ]] || : > "$PROBE/poll-yield"
+    command sleep "$@"
+}
+""")
+        self.env["BASH_ENV"] = str(self.probe / "bash-env")
+        (self.probe / "release").touch()
+        proc = self.start()
+        leader, child, tmp = self.ready("suite")
+        keeper, = self.ready("keeper")
+        with os.fdopen(os.pidfd_open(int(child)), "rb") as child_fd, \
+             os.fdopen(os.pidfd_open(int(keeper)), "rb") as keeper_fd:
+            try:
+                proc.terminate()
+                # O envio e a saída são eventos separados, sob controle da sonda.
+                self.ready("kill-accepted")
+                with self.assertRaises(subprocess.TimeoutExpired, msg="Retornou antes de o descendente sair"):
+                    proc.wait(timeout=0.3)
+                self.assertTrue(Path(tmp).is_dir())
+                self.assertTrue((self.probe / "poll-yield").is_file(), "A espera não cedeu a CPU")
+                os.killpg(int(leader), signal.SIGKILL)
+                self.assertEqual(proc.wait(timeout=3), 143)
+                streams = [proc.stdout, proc.stderr]
+                self.assertEqual(select.select([child_fd, *streams], [], [], 0)[0], [child_fd, *streams])
+                for stream in streams:
+                    os.set_blocking(stream.fileno(), False)
+                    while os.read(stream.fileno(), 4096):
+                        pass
+                self.assertFalse(Path(tmp).exists())
+            finally:
+                (self.probe / "reap").touch()
+                self.assertEqual(select.select([keeper_fd], [], [], 3)[0], [keeper_fd])
+
     def test_sighup_pid_stops_active_suite(self):
         self.assert_active_cancel(signal.SIGHUP)
 
