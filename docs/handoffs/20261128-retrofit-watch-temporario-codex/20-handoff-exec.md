@@ -2,30 +2,29 @@
 missao: 20261128-retrofit-watch-temporario-codex
 fase: EXEC
 status: done
-sessao: 01a224a8-2916-7d10-8d44-d61eccbedcbd
-data: 2026-11-28 21:23
+sessao: 01a224b9-bd29-7102-b78c-50ccb91a8845
+data: 2026-11-28 21:44
 gate: >-
-  Em 3519ba6, `env -u GIT_DIR -u GIT_WORK_TREE bash -c 'source .sdd/config.sh; eval "$TEST_CMD"'` retornou 0. Adaptadores e catálogo válidos, 155 testes da loja com 3 pulos previstos, 144 testes de atribuição sem pulos e All checks passed na validação.
-  `PYTHONPATH=tests/launcher python3 -B -m unittest -v test_retrofit_watch_launcher` executou 14 sondas com OK. Os Checks do checkpoint devolveram isolated (I1) e verified (R3).
-  A descoberta do Check de R3, `TMPDIR=/tmp bash scripts/test-retrofit-watch.sh` com `/tmp/.git` presente, retornou 0, Ran 658 tests in 299.996s, OK, sem pulos.
+  No conteúdo registrado em bc0347b, `env -u GIT_DIR -u GIT_WORK_TREE bash -c 'source .sdd/config.sh; eval "$TEST_CMD"'` retornou 0. Adaptadores e catálogo válidos, 155 testes da loja com três pulos previstos, 144 testes de atribuição sem pulos e All checks passed na validação.
+  `bash -c 'ulimit -v 262144; exec timeout -k 2 15 env PYTHONPATH=tests/launcher python3 -B -m unittest test_retrofit_watch_launcher'` retornou 0 em bc0347b, com 15 sondas sem pulos. Os Checks de I1 e R4 imprimiram isolated e verified.
+  A jornada de R4 em bc0347b, `test -e /tmp/.git && TMPDIR=/tmp bash scripts/test-retrofit-watch.sh`, retornou 0, Ran 658 tests in 293.500s, OK, sem pulos.
 ---
 
 # Handoff — EXEC — Suíte ampla da retrofit-watch no sandbox Codex
 
 ## TL;DR
 
-R2 preserva diretórios herdados quando SIGTERM chega antes da alocação.
-R3 encerra descendentes resistentes no grupo da suíte mesmo quando o Python já saiu.
-O gate da loja, as 14 sondas dirigidas e a descoberta ampla de 658 testes passaram.
-Para QA, comece pelo Check de R3 no checkpoint. Não há serviço para subir.
+R4 aguarda a saída dos descendentes do grupo antes de apagar o temporário e devolver 143.
+O gate da loja, as 15 sondas dirigidas e a descoberta ampla de 658 testes passaram.
+Para QA, comece pelo Check de R4 no checkpoint. Não há serviço para subir.
 
 ## Estado do repo
 
 - **Branch:** `plan/loja-l4-temporario-codex` — local, sem upstream configurado.
-- **Último commit:** `3519ba6` `fix(retrofit-watch): encerra o grupo mesmo após a saída do líder` antes deste registro.
-- **Working tree:** sem alterações alheias no início. O delta validado da r2 está no commit acima.
+- **Último commit:** `bc0347b` `fix(retrofit-watch): aguarda o grupo antes de limpar` antes deste registro.
+- **Working tree:** limpa no início. O delta validado de R4 está no commit acima.
 - **Base integrada:** `7ea8e8a` (pós-merge de L3), ancestral confirmado. Contém a correção `d414305`, o merge `2b37d8f` e a retirada da fixture do TODO em `201c385`.
-- **Suíte:** `env -u GIT_DIR -u GIT_WORK_TREE bash -c 'source .sdd/config.sh; eval "$TEST_CMD"'` em `68b1ffa` → rc 0, 155 testes com 3 pulos previstos e 144 testes sem pulos. O validador concluiu com `All checks passed.`
+- **Suíte:** `env -u GIT_DIR -u GIT_WORK_TREE bash -c 'source .sdd/config.sh; eval "$TEST_CMD"'` em `bc0347b` → rc 0, 155 testes com 3 pulos previstos e 144 testes sem pulos. O validador concluiu com `All checks passed.`
 - **E2E:** `test -e /tmp/.git && df -h /dev/shm` em `68b1ffa` → rc 0, marcador presente e 16 GiB disponíveis em `/dev/shm`.
 - **Descoberta ampla:** `test -e /tmp/.git && TMPDIR=/tmp bash scripts/test-retrofit-watch.sh` em `68b1ffa` → rc 0, sem pulos.
 
@@ -99,6 +98,34 @@ OK
 `bash -n scripts/test-retrofit-watch.sh` e `shellcheck scripts/test-retrofit-watch.sh`
 retornaram 0. O diff contra `7ea8e8a` continua vazio para o plugin e `.sdd/config.sh`.
 
+### Rodada r3 — espera pela saída do grupo
+
+- `bc0347b` (R4) — depois de aguardar o líder, o lançador verifica as tarefas do grupo
+  até não haver nenhuma viva. A varredura inclui threads, ignora zumbis e pausa entre
+  consultas. A limpeza e o retorno só ocorrem depois dessa espera.
+
+Na base `a96b268`, a regressão falhou porque o lançador retornou enquanto a sonda ainda
+segurava a entrega de SIGKILL. Com o conserto, a sonda confirmou o temporário presente
+antes de liberar o sinal ao grupo. Assim que recebeu 143, observou o `pidfd` pronto,
+EOF nos dois fluxos sem conceder espera adicional e o temporário ausente. Um pai fora
+do grupo mantém o descendente zumbi durante as verificações. A sonda também mantém
+uma thread viva com o líder de threads já zumbi antes de liberar o sinal.
+
+As cinco sabotagens ficaram vermelhas com grupo próprio do teste, timeout de 15 s e
+teto de memória virtual de 256 MiB. As causas estão nas notas de execução. O controle
+sem mutação executou 15 sondas. `bash -n scripts/test-retrofit-watch.sh` e
+`shellcheck scripts/test-retrofit-watch.sh` retornaram 0. O diff contra `7ea8e8a`
+segue vazio para o plugin e `.sdd/config.sh`.
+
+O Check de R4 devolveu `verified`. A jornada ampla com `/tmp/.git` presente não teve pulos:
+
+```text
+test_second_skill_of_the_same_plugin_is_recorded (test_auto_mode.AutoStopTest.test_second_skill_of_the_same_plugin_is_recorded) ... ok
+test_write_harvest_is_private_and_outside_repos (test_auto_store.HarvestTest.test_write_harvest_is_private_and_outside_repos) ... ok
+Ran 658 tests in 293.500s
+OK
+```
+
 ## Artefatos
 
 | Arquivo | O que contém |
@@ -115,9 +142,9 @@ Leia `00-missao.md`, `01-plano.md` e `checkpoint.md` deste diretório. A jornada
 
 No sandbox Codex, da raiz da loja, execute `test -e /tmp/.git && TMPDIR=/tmp bash scripts/test-retrofit-watch.sh`. Confira a última seção do plano se a prova for repetida a partir do host. Verifique o rc, o resumo e as duas linhas de teste crítico acima. O § Green de I1 em `01-plano.md` contém a prova do código sentinela. Para repetir o gate configurado em um shell com Git privado herdado, use `env -u GIT_DIR -u GIT_WORK_TREE bash -c 'source .sdd/config.sh; eval "$TEST_CMD"'`.
 
-Para repetir as 14 sondas de cancelamento e limpeza, rode
+Para repetir as 15 sondas de cancelamento e limpeza, rode
 `PYTHONPATH=tests/launcher python3 -B -m unittest -v test_retrofit_watch_launcher`.
-O Check de R3 executa a regressão nominal e já repete a descoberta ampla com `TMPDIR=/tmp`.
+O Check de R4 observa o `pidfd` e o EOF sem espera adicional após 143 e repete a descoberta ampla com `TMPDIR=/tmp`.
 O Check de R2 cobre SIGTERM antes de `mktemp` e o de I1 confirma o isolamento e a limpeza.
 
 ## Pendências / Decisions for a Human
@@ -128,6 +155,8 @@ Nenhuma decisão pendente.
 
 - O lançador depende de `/dev/shm` gravável e fora de Git, conforme o plano. Sem esse pai, a preparação falha antes de Python.
 - O lançador não consegue limpar após um SIGKILL dirigido a ele próprio.
+- A espera cobre o grupo dedicado no Linux. Uma tarefa nele que ainda não possa reagir a SIGKILL
+  adia a limpeza até encerrar. Processos que migram para outro grupo não estão cobertos.
 - As três provas de distribuição com Bubblewrap ficaram fora desta execução no sandbox, conforme a configuração vigente.
 - O item resolvido fica no TODO até o pós-merge. O registro no `KAIZEN_LOG.md` pertence à fase DOCS.
 
