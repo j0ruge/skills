@@ -94,3 +94,4 @@
 - 2026-11-28 21:44 · `R4` · R4 sabotage: filtro de zumbis removido → test_sigterm_waits_for_resistant_descendant_before_returning vermelho pelo prazo de 3 s mesmo após a saída do descendente (rc 1).
 - 2026-11-28 21:44 · `R4` · R4 sabotage: pausa trocada por operação nula → test_sigterm_waits_for_resistant_descendant_before_returning vermelho por não ceder a CPU entre consultas (rc 1).
 - 2026-11-28 21:44 · `R4` · No conteúdo de `bc0347b`, I1 devolveu `isolated`, R4 devolveu `verified` e a descoberta passou com Ran 658 tests in 293.500s, sem pulos. O TEST_CMD desarmado passou, com 155 testes da loja (3 pulos previstos), 144 do plugin e a validação de versões. O controle sob os mesmos tetos das sabotagens passou com 15 sondas.
+- intervention: sdd run --phase REVIEW (the starting phase was forced from the CLI) — REVIEW — 2026-11-28 23:42 · written by the runner
