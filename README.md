@@ -507,6 +507,10 @@ os hooks Claude; falta incluir a camada Codex e validar sua instalação pelo
 marketplace. Por isso a tabela usa `partial` e ele permanece fora do catálogo
 Codex nativo. Veja a [distinção na matriz](docs/codex/compatibility.md#retrofit-watch-local-no-codex).
 
+Para rodar a suíte completa da retrofit-watch no sandbox Codex, execute
+`bash scripts/test-retrofit-watch.sh` da raiz da loja.
+Veja os [pré-requisitos e o cancelamento](docs/campaigns/20261125-loja-skills/campaign.md#como-operar).
+
 **Credits.** The retro criteria (moment signals, promotion rule, triage and the secret self-audit) are adapted from [`self-learning`](https://github.com/Kulaxyz/self-learning-skills) by [Kulaxyz](https://github.com/Kulaxyz) (MIT). Thank you for publishing it. The difference is in purpose: `self-learning` creates a new skill on its own, while `retrofit-watch` sends the lesson to a skill that already exists, through `/retrofit-skill`: with its confirmation gate in the manual mode, or with the reviewer and the publication gate in the autonomous mode.
 
 </details>
