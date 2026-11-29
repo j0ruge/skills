@@ -96,3 +96,9 @@
 - 2026-11-28 21:44 · `R4` · No conteúdo de `bc0347b`, I1 devolveu `isolated`, R4 devolveu `verified` e a descoberta passou com Ran 658 tests in 293.500s, sem pulos. O TEST_CMD desarmado passou, com 155 testes da loja (3 pulos previstos), 144 do plugin e a validação de versões. O controle sob os mesmos tetos das sabotagens passou com 15 sondas.
 - intervention: sdd run --phase REVIEW (the starting phase was forced from the CLI) — REVIEW — 2026-11-28 23:42 · written by the runner
 - 2026-11-28 23:49 · R5 · r4 achado 1 MEDIUM: ps em modo BSD herdado ou com falha isolada faz o lançador tomar erro por grupo vazio. Na contenção com SIGKILL real, retornou 143 e limpou antes de pidfd e EOF em 6/6 contra 0/6 no controle.
+- 2026-11-29 00:00 · `R5` · R5 sabotage: personalidade Linux removida → test_sigterm_waits_with_bsd_ps_personality vermelho por prazo de 3 s após liberar SIGKILL (rc 1).
+- 2026-11-29 00:00 · `R5` · R5 sabotage: status de erro do ps descartado → test_sigterm_retries_after_failed_process_scan vermelho por retorno prematuro (rc 1).
+- 2026-11-29 00:00 · `R5` · R5 sabotage: tarefas ativas ignoradas pelo awk → test_sigterm_retries_after_failed_process_scan vermelho por retorno prematuro (rc 1).
+- 2026-11-29 00:00 · `R5` · R5 sabotage: saída do laço impedida com grupo vazio → test_sigterm_retries_after_failed_process_scan vermelho por prazo de 3 s após liberar SIGKILL (rc 1).
+- 2026-11-29 00:00 · `R5` · R5 sabotage: pipeline anterior recolocado → test_sigterm_retries_after_failed_process_scan vermelho por retorno prematuro (rc 1).
+- 2026-11-29 00:00 · `R5` · Em 5a2c45c, as duas regressões falharam por retorno prematuro. Em 5410bae, I1 devolveu isolated, R5 devolveu verified e a descoberta ampla com /tmp/.git passou com Ran 658 tests in 279.316s, OK, sem pulos. O TEST_CMD desarmado passou antes e depois com 155 testes da loja (3 pulos previstos), 144 do plugin e validação de versões. O controle das sabotagens passou com 17 sondas.
