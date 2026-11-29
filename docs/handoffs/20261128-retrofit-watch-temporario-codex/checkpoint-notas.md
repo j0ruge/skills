@@ -76,3 +76,5 @@
 - 2026-11-28 20:53 · `R1` · R1 sabotage: trap EXIT antigo reposto depois da alocação → equivalente nesse ponto, com caminho já preenchido e mesmo rm; as doze sondas permanecem verdes
 - 2026-11-28 20:58 · `R1` · A primeira descoberta, sobreposta à sabotagem, executou os testes, mas leu o lançador durante uma mutação e foi descartada. A prova final foi iniciada só após restaurar o arquivo.
 - 2026-11-28 20:58 · `R1` · Os dois sensores nominais falharam no lançador original por timeout e rc -15. Em `c68a025`, 12 sondas dirigidas passaram, I1 devolveu `isolated`, R1 devolveu `verified` e a descoberta ampla terminou sem pulos (Ran 658 tests in 271.056s). O gate configurado passou.
+- 2026-11-28 21:06 · `R2` · Achado #1 da r2 (HIGH): SIGTERM antes de `mktemp` removeu um diretório-canário herdado em `tmp_dir`, ao contrário da cópia da base. Sensor nominal de preservação e jornada ampla no Check.
+- 2026-11-28 21:06 · `R3` · Achado #2 da r2 (MEDIUM): o líder saiu com TERM, mas o descendente do grupo manteve os descritores abertos após rc 143 e limpeza. Sensor nominal de encerramento do grupo e jornada ampla no Check.
