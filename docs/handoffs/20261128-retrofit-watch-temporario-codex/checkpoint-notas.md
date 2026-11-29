@@ -104,3 +104,4 @@
 - 2026-11-29 00:00 · `R5` · Em 5a2c45c, as duas regressões falharam por retorno prematuro. Em 5410bae, I1 devolveu isolated, R5 devolveu verified e a descoberta ampla com /tmp/.git passou com Ran 658 tests in 279.316s, OK, sem pulos. O TEST_CMD desarmado passou antes e depois com 155 testes da loja (3 pulos previstos), 144 do plugin e validação de versões. O controle das sabotagens passou com 17 sondas.
 
 - 2026-11-29 00:36 · `R6` · Duas regressões em vermelho por timeout na base; em `ed9371e`, ambas verdes. A consulta descarta a opção legada, retenta erros e preserva o temporário se continuar sem confirmação. Passaram 19 testes dirigidos, TEST_CMD, Bash, ShellCheck e 658 testes no sandbox, rc 0 e sem pulos.
+- 2026-11-29 00:55 · `DOCS` · README e guia da campanha alinhados ao lançador, K8 e TODO conferidos em `23a0b42`. Em `31550a3`, a descoberta ampla rodou 658 testes sem pulos, o TEST_CMD passou e as 19 sondas dirigidas ficaram verdes.
