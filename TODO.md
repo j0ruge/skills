@@ -233,6 +233,7 @@ seção. Análise longa mora em `docs/`, e o item aponta com `Fonte:`.
   Direção: manter nome, versão, descrição curta e links na tabela. Preservar detalhes nos changelogs e referências.
   Fonte: `docs/handoffs/20261125-retrofit-watch-atribuicao/45-docs.md` —
   descoberto por `sdd-docs` na missão `20261125-retrofit-watch-atribuicao` (2026-11-27)
+  RECURRED 1: chewiesoft-marketplace/20261128-retrofit-watch-temporario-codex (2026-11-29)
 
 ### Clone dedicado da retrofit-watch
 

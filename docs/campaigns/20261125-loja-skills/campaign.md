@@ -31,18 +31,23 @@ Em transcript sintético na revisão `ba3da3c`, não houve pedido de retro em ne
   `PHASE_ENGINE=codex sdd preflight` no worktree. O worker usa `PHASE_ENGINE=codex` ao lançar `sdd run`.
 - O `TEST_CMD` roda a suíte da loja e `test_retrofit_watch.py`, que cobre atribuição. Os testes
   do modo autônomo e de publicação da retrofit-watch não fazem parte deste gate.
-  Para rodar a suíte completa sob demanda no sandbox Codex, execute
-  `bash scripts/test-retrofit-watch.sh` da raiz da loja. O comando usa um diretório privado
-  em `/dev/shm` fora de Git. A saída normal ou uma falha da suíte remove esse diretório.
-  Um SIGTERM ao PID do lançador cancela a suíte e limita a limpeza ao temporário criado por ele.
-  Se o sinal chegar antes da alocação, nenhum diretório é removido. Se ainda houver processos
-  no grupo dedicado após cerca de um segundo, o lançador força o encerramento do grupo,
-  mesmo se o Python já tiver saído. O lançador aguarda a saída dos processos do grupo
-  antes de limpar e devolver 143. Processos zumbis já liberaram os descritores e não
-  prolongam a espera. A consulta usa o modo Linux do `ps` e descarta a opção legada herdada.
-  Em caso de falha, o lançador tenta novamente. Após 50 falhas consecutivas, devolve o
-  código do sinal e informa em stderr o caminho do temporário preservado. Para conferir só as regressões
-  de cancelamento, rode
+- Para rodar a suíte completa sob demanda no sandbox Codex, execute
+  `bash scripts/test-retrofit-watch.sh` da raiz da loja. A descoberta usa `test_*.py`.
+  O lançador substitui o `TMPDIR` herdado por um filho privado de `/dev/shm` com permissão
+  `0700` e remove `GIT_DIR` e `GIT_WORK_TREE` do ambiente da suíte. Se o pai estiver
+  inacessível, estiver dentro de Git ou não permitir a criação, o comando informa a
+  falha em stderr e não inicia a suíte. Na saída normal ou por falha da suíte,
+  preserva stdout, stderr e o código de saída do Python e remove o filho privado.
+- Para cancelar, envie SIGTERM ao PID do lançador. Se a suíte já começou, o lançador
+  encerra o grupo dedicado, forçando o encerramento após cerca de um segundo se o grupo
+  ainda existir. Mesmo que o Python já tenha saído, espera até não haver tarefas ativas
+  no grupo antes de limpar. O código de cancelamento por SIGTERM é 143. Só o diretório
+  criado pelo lançador pode ser removido.
+- A confirmação usa o modo Linux do `ps` sem a opção legada herdada
+  `I_WANT_A_BROKEN_PS`. Se a consulta falhar 50 vezes seguidas, o lançador preserva o
+  temporário, informa o caminho em stderr e devolve o código do sinal. A espera só
+  cobre o grupo dedicado, e SIGKILL direto no lançador não permite limpeza.
+  Para conferir só as regressões do lançador, rode da raiz
   `PYTHONPATH=tests/launcher python3 -B -m unittest test_retrofit_watch_launcher`.
 - As três provas reais em `test_codex_distribution.py` precisam criar um namespace Bubblewrap.
   Rode-as no host com `python3 -m unittest discover -s tests -p 'test_codex_distribution.py'`.

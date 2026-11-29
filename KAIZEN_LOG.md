@@ -6,6 +6,27 @@ para não se perder. Complementa os `CHANGELOG.md` de cada plugin — eles conta
 
 ---
 
+## 2026-11-29 — Suíte ampla da retrofit-watch com temporário privado
+
+Missão `20261128-retrofit-watch-temporario-codex`.
+
+- **Antes.** Na base integrada `0fb5a07`, o Check de I1 devolveu `probe_rc=1`.
+  A guarda de colheita recusou o `TMPDIR=/tmp` por causa do marcador `/tmp/.git`.
+- **Depois.** Em `31550a3`, com o mesmo marcador, `TMPDIR=/tmp bash scripts/test-retrofit-watch.sh`
+  executou 658 testes sem pulos e retornou 0. A colheita e a fixture de duas skills
+  passaram. O Check de I1 devolveu `isolated`, e a prova de falha confirmou o código
+  37, stdout e stderr intactos e a remoção do filho privado.
+- **Padronizado.** O [guia da campanha](docs/campaigns/20261125-loja-skills/campaign.md#como-operar)
+  aponta para o comando sob demanda. O isolamento do temporário e das variáveis Git
+  fica no lançador, não no shell do operador. As 19 sondas dirigidas e o
+  [checkpoint](docs/handoffs/20261128-retrofit-watch-temporario-codex/checkpoint.md)
+  cobrem limpeza e cancelamento, inclusive quando não dá para confirmar a saída do grupo.
+- **Limite.** Não há ganho de tempo comparável medido. O `TEST_CMD` e o plugin
+  distribuído continuam iguais. O isolamento não é uma regra global de shell porque
+  o runner precisa das próprias variáveis Git.
+
+---
+
 ## 2026-11-28 — Retrofit local com ensaio antes da publicação
 
 Missão `20261127-retrofit-watch-050`.
