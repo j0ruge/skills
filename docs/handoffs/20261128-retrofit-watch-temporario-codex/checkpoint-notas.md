@@ -102,3 +102,5 @@
 - 2026-11-29 00:00 · `R5` · R5 sabotage: saída do laço impedida com grupo vazio → test_sigterm_retries_after_failed_process_scan vermelho por prazo de 3 s após liberar SIGKILL (rc 1).
 - 2026-11-29 00:00 · `R5` · R5 sabotage: pipeline anterior recolocado → test_sigterm_retries_after_failed_process_scan vermelho por retorno prematuro (rc 1).
 - 2026-11-29 00:00 · `R5` · Em 5a2c45c, as duas regressões falharam por retorno prematuro. Em 5410bae, I1 devolveu isolated, R5 devolveu verified e a descoberta ampla com /tmp/.git passou com Ran 658 tests in 279.316s, OK, sem pulos. O TEST_CMD desarmado passou antes e depois com 155 testes da loja (3 pulos previstos), 144 do plugin e validação de versões. O controle das sabotagens passou com 17 sondas.
+
+- 2026-11-29 00:36 · `R6` · Duas regressões em vermelho por timeout na base; em `ed9371e`, ambas verdes. A consulta descarta a opção legada, retenta erros e preserva o temporário se continuar sem confirmação. Passaram 19 testes dirigidos, TEST_CMD, Bash, ShellCheck e 658 testes no sandbox, rc 0 e sem pulos.

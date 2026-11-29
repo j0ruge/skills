@@ -3,30 +3,26 @@ missao: 20261128-retrofit-watch-temporario-codex
 fase: EXEC
 status: done
 sessao: 01a22535-f911-7a02-ab31-bf762626ce4c
-data: 2026-11-29 00:00
-gate: >-
-  No conteúdo de 5410bae, `env -u GIT_DIR -u GIT_WORK_TREE bash -c 'source .sdd/config.sh; eval "$TEST_CMD"'` → rc 0, 155 testes da loja com três pulos previstos, 144 testes de atribuição sem pulos e `All checks passed.` na validação. Adaptadores e catálogo válidos.
-  Os Checks de I1 e R5 no checkpoint devolveram isolated e verified. `test -e /tmp/.git && TMPDIR=/tmp bash scripts/test-retrofit-watch.sh` retornou 0, Ran 658 tests in 279.316s, OK, sem pulos.
-  `bash -c 'ulimit -v 262144; exec timeout -k 2 15 env PYTHONPATH=tests/launcher python3 -B -m unittest -v test_retrofit_watch_launcher'` passou com 17 sondas sem pulos.
+data: 2026-11-29 00:36
+gate: "Em ed9371e, TEST_CMD rc 0 com 155 testes da loja (3 pulos configurados) e 144 do Stop. As 19 sondas do lançador e ShellCheck passaram. A descoberta ampla pelo sdd-codex --sandbox-check retornou 0, com 658 testes em 267.118 s, sem pulos e com os dois sensores críticos verdes."
 ---
 
 # Handoff — EXEC — Suíte ampla da retrofit-watch no sandbox Codex
 
 ## TL;DR
 
-R5 força o modo Linux do ps e repete a consulta se ela falhar. Só a ausência confirmada de tarefas ativas permite limpar e retornar 143.
-O gate da loja, as 17 sondas dirigidas e a descoberta ampla de 658 testes passaram.
-Para QA, comece pelo Check de R5 no checkpoint. Não há serviço para subir.
+R6 restringe o ambiente da consulta do grupo e preserva o temporário se as falhas persistirem. O launcher devolve o código do sinal e informa o caminho em stderr.
+O gate da loja, as 19 sondas dirigidas e a descoberta ampla de 658 testes passaram. O Check de R6 cobre os dois casos novos.
 
 ## Estado do repo
 
 - **Branch:** `plan/loja-l4-temporario-codex` — local, sem upstream configurado.
-- **Último commit:** `5410bae` `fix(retrofit-watch): repete a consulta do grupo após erro` antes deste registro.
-- **Working tree:** limpa no início. O delta validado de R5 está no commit acima.
+- **Último commit de produto:** `ed9371e` `Limita as tentativas de confirmar a saída do grupo`.
+- **Working tree:** limpa nas verificações de R6.
 - **Base integrada:** `7ea8e8a` (pós-merge de L3), ancestral confirmado. Contém a correção `d414305`, o merge `2b37d8f` e a retirada da fixture do TODO em `201c385`.
-- **Suíte:** `env -u GIT_DIR -u GIT_WORK_TREE bash -c 'source .sdd/config.sh; eval "$TEST_CMD"'` em `5410bae` → rc 0, 155 testes da loja com três pulos previstos, 144 testes de atribuição sem pulos e `All checks passed.` na validação.
+- **Suíte:** `env -u GIT_DIR -u GIT_WORK_TREE TMPDIR=/var/tmp PYTHONDONTWRITEBYTECODE=1 bash -c 'source .sdd/config.sh && eval "$TEST_CMD"'` em `ed9371e` → rc 0, 155 testes da loja com três pulos previstos, 144 testes de atribuição sem pulos e `All checks passed.` na validação.
 - **E2E:** `test -e /tmp/.git && df -h /dev/shm` em `68b1ffa` → rc 0, marcador presente e 16 GiB disponíveis em `/dev/shm`.
-- **Descoberta ampla:** `test -e /tmp/.git && TMPDIR=/tmp bash scripts/test-retrofit-watch.sh` em `68b1ffa` → rc 0, sem pulos.
+- **Descoberta ampla:** `sdd-codex --sandbox-check` com `test -e /tmp/.git && TMPDIR=/tmp bash scripts/test-retrofit-watch.sh` em `ed9371e` → rc 0, 658 testes sem pulos.
 
 ```text
 test_second_skill_of_the_same_plugin_is_recorded (test_auto_mode.AutoStopTest.test_second_skill_of_the_same_plugin_is_recorded) ... ok
@@ -154,6 +150,12 @@ Ran 658 tests in 279.316s
 OK
 ```
 
+### Rodada r5 — falha persistente da consulta
+
+As duas sondas de R6 fizeram timeout na base revisada. Em `ed9371e`, ambas passaram. A consulta remove a opção legada apenas do seu próprio ambiente. O cancelamento só limpa após confirmar a ausência de tarefas ativas. Se a confirmação continuar indisponível após 50 falhas consecutivas, o launcher preserva o temporário, informa o caminho em stderr e devolve o código do sinal.
+
+Foram 19 sondas dirigidas verdes. A prova ampla no sandbox executou 658 testes em 267.118 s, sem pulos, com a fixture de L3 e a colheita verdes.
+
 ## Artefatos
 
 | Arquivo | O que contém |
@@ -170,10 +172,10 @@ Leia `00-missao.md`, `01-plano.md` e `checkpoint.md` deste diretório. A jornada
 
 No sandbox Codex, da raiz da loja, execute `test -e /tmp/.git && TMPDIR=/tmp bash scripts/test-retrofit-watch.sh`. Confira a última seção do plano se a prova for repetida a partir do host. Verifique o rc, o resumo e as duas linhas de teste crítico acima. O § Green de I1 em `01-plano.md` contém a prova do código sentinela. Para repetir o gate configurado em um shell com Git privado herdado, use `env -u GIT_DIR -u GIT_WORK_TREE bash -c 'source .sdd/config.sh; eval "$TEST_CMD"'`.
 
-Para repetir as 17 sondas de cancelamento e limpeza, rode
+Para repetir as 19 sondas de cancelamento e limpeza, rode
 `PYTHONPATH=tests/launcher python3 -B -m unittest -v test_retrofit_watch_launcher`.
-O Check de R5 cobre modo BSD herdado e falha recuperável de consulta antes de
-repetir a descoberta ampla. O Check de R4 cobre a espera no cenário nominal.
+O Check de R6 cobre a opção legada herdada e a indisponibilidade persistente da consulta.
+R5 cobre modo BSD herdado e falha recuperável. R4 cobre a espera no cenário nominal.
 O Check de R2 cobre SIGTERM antes de `mktemp` e o de I1 confirma o isolamento e a limpeza.
 
 ## Pendências / Decisions for a Human
@@ -186,8 +188,8 @@ Nenhuma decisão pendente.
 - O lançador não consegue limpar após um SIGKILL dirigido a ele próprio.
 - A espera cobre o grupo dedicado no Linux. Uma tarefa nele que ainda não possa reagir a SIGKILL
   adia a limpeza até encerrar. Processos que migram para outro grupo não estão cobertos.
-- Uma falha persistente da consulta prolonga a espera e mantém o temporário,
-  pois o lançador não pode confirmar a saída do grupo.
+- Após 50 falhas consecutivas de consulta, o launcher devolve o código do sinal e informa
+  o caminho do temporário preservado em stderr.
 - As três provas de distribuição com Bubblewrap ficaram fora desta execução no sandbox, conforme a configuração vigente.
 - O item resolvido fica no TODO até o pós-merge. O registro no `KAIZEN_LOG.md` pertence à fase DOCS.
 
