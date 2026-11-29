@@ -167,6 +167,10 @@ while True:
         self.env["PS_PERSONALITY"] = "bsd"
         self.assert_sigterm_waits_for_resistant_descendant()
 
+    def test_sigterm_waits_with_legacy_ps_override(self):
+        self.env["I_WANT_A_BROKEN_PS"] = "1"
+        self.assert_sigterm_waits_for_resistant_descendant()
+
     def test_sigterm_retries_after_failed_process_scan(self):
         self.env["PS_PERSONALITY"] = "linux"
         ps = shutil.which("ps")
@@ -179,6 +183,20 @@ fi
 : > "$PROBE/scan-retried"
 """)
         self.assert_sigterm_waits_for_resistant_descendant(expect_retry=True)
+
+    def test_sigterm_preserves_temp_when_process_scan_stays_unavailable(self):
+        self.stub("ps", "#!/usr/bin/env bash\nexit 2\n")
+        (self.probe / "release").touch()
+        proc = self.start()
+        _, _, tmp = self.ready("suite")
+
+        proc.terminate()
+        stdout, stderr = proc.communicate(timeout=4)
+
+        self.assertEqual(proc.returncode, 143)
+        self.assertEqual(stdout, "")
+        self.assertEqual(stderr, f"Confirmação da saída do grupo indisponível. Temporário preservado em {tmp}.\n")
+        self.assertTrue(Path(tmp).is_dir())
 
     def assert_sigterm_waits_for_resistant_descendant(self, *, expect_retry=False):
         self.stub("python3", f"#!{sys.executable}\n" + """

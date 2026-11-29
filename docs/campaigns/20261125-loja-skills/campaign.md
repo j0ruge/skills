@@ -33,15 +33,15 @@ Em transcript sintético na revisão `ba3da3c`, não houve pedido de retro em ne
   do modo autônomo e de publicação da retrofit-watch não fazem parte deste gate.
   Para rodar a suíte completa sob demanda no sandbox Codex, execute
   `bash scripts/test-retrofit-watch.sh` da raiz da loja. O comando usa um diretório privado
-  em `/dev/shm` fora de Git e o remove ao sair, mesmo se a suíte falhar.
-  Um SIGTERM ao PID do lançador cancela a suíte e remove apenas o temporário criado por ele.
+  em `/dev/shm` fora de Git. A saída normal ou uma falha da suíte remove esse diretório.
+  Um SIGTERM ao PID do lançador cancela a suíte e limita a limpeza ao temporário criado por ele.
   Se o sinal chegar antes da alocação, nenhum diretório é removido. Se ainda houver processos
   no grupo dedicado após cerca de um segundo, o lançador força o encerramento do grupo,
   mesmo se o Python já tiver saído. O lançador aguarda a saída dos processos do grupo
   antes de limpar e devolver 143. Processos zumbis já liberaram os descritores e não
-  prolongam a espera. A consulta usa o modo Linux do `ps` mesmo que o ambiente peça
-  outro modo. Se a consulta falhar, o lançador tenta de novo e mantém o temporário
-  até confirmar que não há mais tarefas ativas no grupo. Para conferir só as regressões
+  prolongam a espera. A consulta usa o modo Linux do `ps` e descarta a opção legada herdada.
+  Em caso de falha, o lançador tenta novamente. Após 50 falhas consecutivas, devolve o
+  código do sinal e informa em stderr o caminho do temporário preservado. Para conferir só as regressões
   de cancelamento, rode
   `PYTHONPATH=tests/launcher python3 -B -m unittest test_retrofit_watch_launcher`.
 - As três provas reais em `test_codex_distribution.py` precisam criar um namespace Bubblewrap.

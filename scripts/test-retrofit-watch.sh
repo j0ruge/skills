@@ -29,8 +29,17 @@ cancel() {
         fi
         wait "$!" 2>/dev/null
         # O líder de threads pode virar zumbi sem que as demais tenham saído.
-        until processes=$(PS_PERSONALITY=linux ps -eL -o pgid=,stat=) &&
-            awk -v group="$!" '$1 == group && $2 !~ /^[ZX]/ { active = 1 } END { exit active }' <<< "$processes"; do
+        local processes active scan_failures=0
+        while :; do
+            if processes=$(unset I_WANT_A_BROKEN_PS; PS_PERSONALITY=linux ps -eL -o pgid=,stat= 2>/dev/null) &&
+                active=$(awk -v group="$!" '$1 == group && $2 !~ /^[ZX]/ { print 1; exit }' <<< "$processes" 2>/dev/null); then
+                [[ -n $active ]] || break
+                scan_failures=0
+            elif (( ++scan_failures >= 50 )); then
+                printf 'Confirmação da saída do grupo indisponível. Temporário preservado em %s.\n' "$tmp_dir" >&2
+                tmp_dir=
+                break
+            fi
             sleep 0.01
         done
     fi
