@@ -218,14 +218,6 @@ seção. Análise longa mora em `docs/`, e o item aponta com `Fonte:`.
   Fonte: `docs/handoffs/20261125-retrofit-watch-atribuicao/40-review-r24.md` —
   descoberto por `sdd-reviewer` na missão `20261125-retrofit-watch-atribuicao` (2026-11-27)
 
-- [ ] **A suíte ampla da retrofit-watch precisa de um temporário fora de Git** —
-  `plugins/retrofit-watch/skills/retrofit-watch/scripts/rw_store.py:328` (`_harvest_dir`) —
-  o marcador ancestral `/tmp/.git` no sandbox invalida fixtures de colheita na base e na candidata.
-  Direção: prover um pai temporário gravável sem marcador Git
-  para repetir as provas sem alterar a guarda. RESOLVED by 68b1ffa
-  Fonte: `docs/handoffs/20261127-retrofit-watch-050/20-handoff-exec.md` —
-  descoberto por `sdd-executor` na missão `20261127-retrofit-watch-050` (2026-11-28)
-
 ### Documentação da loja
 
 - [ ] **Separar o histórico de releases da tabela de plugins no README** —
