@@ -39,7 +39,10 @@ Em transcript sintético na revisão `ba3da3c`, não houve pedido de retro em ne
   no grupo dedicado após cerca de um segundo, o lançador força o encerramento do grupo,
   mesmo se o Python já tiver saído. O lançador aguarda a saída dos processos do grupo
   antes de limpar e devolver 143. Processos zumbis já liberaram os descritores e não
-  prolongam a espera. Para conferir só a regressão de cancelamento, rode
+  prolongam a espera. A consulta usa o modo Linux do `ps` mesmo que o ambiente peça
+  outro modo. Se a consulta falhar, o lançador tenta de novo e mantém o temporário
+  até confirmar que não há mais tarefas ativas no grupo. Para conferir só as regressões
+  de cancelamento, rode
   `PYTHONPATH=tests/launcher python3 -B -m unittest test_retrofit_watch_launcher`.
 - As três provas reais em `test_codex_distribution.py` precisam criar um namespace Bubblewrap.
   Rode-as no host com `python3 -m unittest discover -s tests -p 'test_codex_distribution.py'`.

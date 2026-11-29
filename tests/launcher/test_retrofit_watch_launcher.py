@@ -161,6 +161,26 @@ while True:
         self.assertEqual(select.select([child_fd], [], [], 0.3)[0], [child_fd])
 
     def test_sigterm_waits_for_resistant_descendant_before_returning(self):
+        self.assert_sigterm_waits_for_resistant_descendant()
+
+    def test_sigterm_waits_with_bsd_ps_personality(self):
+        self.env["PS_PERSONALITY"] = "bsd"
+        self.assert_sigterm_waits_for_resistant_descendant()
+
+    def test_sigterm_retries_after_failed_process_scan(self):
+        self.env["PS_PERSONALITY"] = "linux"
+        ps = shutil.which("ps")
+        self.stub("ps", f"""#!/usr/bin/env bash
+if [[ ! -e $PROBE/scan-failed ]]; then
+    : > "$PROBE/scan-failed"
+    exit 2
+fi
+"{ps}" "$@" || exit $?
+: > "$PROBE/scan-retried"
+""")
+        self.assert_sigterm_waits_for_resistant_descendant(expect_retry=True)
+
+    def assert_sigterm_waits_for_resistant_descendant(self, *, expect_retry=False):
         self.stub("python3", f"#!{sys.executable}\n" + """
 import ctypes, os, pathlib, signal, threading, time
 
@@ -229,6 +249,8 @@ sleep() {
                     proc.wait(timeout=0.3)
                 self.assertTrue(Path(tmp).is_dir())
                 self.assertTrue((self.probe / "poll-yield").is_file(), "A espera não cedeu a CPU")
+                if expect_retry:
+                    self.ready("scan-retried")
                 os.killpg(int(leader), signal.SIGKILL)
                 self.assertEqual(proc.wait(timeout=3), 143)
                 streams = [proc.stdout, proc.stderr]

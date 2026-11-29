@@ -29,7 +29,8 @@ cancel() {
         fi
         wait "$!" 2>/dev/null
         # O líder de threads pode virar zumbi sem que as demais tenham saído.
-        while ps -eL -o pgid=,stat= | awk -v group="$!" '$1 == group && $2 !~ /^[ZX]/ { active = 1 } END { exit !active }'; do
+        until processes=$(PS_PERSONALITY=linux ps -eL -o pgid=,stat=) &&
+            awk -v group="$!" '$1 == group && $2 !~ /^[ZX]/ { active = 1 } END { exit active }' <<< "$processes"; do
             sleep 0.01
         done
     fi
