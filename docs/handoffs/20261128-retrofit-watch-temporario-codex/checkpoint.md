@@ -1,6 +1,6 @@
 ---
 missao: 20261128-retrofit-watch-temporario-codex
-atualizado: 2026-11-29 00:00
+atualizado: 2026-11-29 00:37
 ---
 
 # Checkpoint — Suíte ampla da retrofit-watch no sandbox Codex
@@ -13,7 +13,6 @@ atualizado: 2026-11-29 00:00
 | R3 | Encerrar descendente resistente do mesmo grupo após a saída do Python no cancelamento | `if t=$(PYTHONPATH=tests/launcher python3 -B -m unittest test_retrofit_watch_launcher.LauncherCancellationTest.test_sigterm_kills_resistant_descendant_after_suite_exits 2>&1) && [[ $t == *'Ran 1 test in '* && $t == *$'\nOK' ]] && o=$(TMPDIR=/tmp bash scripts/test-retrofit-watch.sh 2>&1) && [[ $o == *'test_second_skill_of_the_same_plugin_is_recorded (test_auto_mode.AutoStopTest.test_second_skill_of_the_same_plugin_is_recorded) ... ok'* && $o == *'test_write_harvest_is_private_and_outside_repos (test_auto_store.HarvestTest.test_write_harvest_is_private_and_outside_repos) ... ok'* && $o == *$'\nOK' ]]; then echo verified; else printf '%s\n' "$t" "$o" >&2; echo failed; fi` → `verified` | done | 3519ba6 |
 | R4 | Aguardar o fim do descendente resistente antes de retornar do cancelamento | `if t=$(PYTHONPATH=tests/launcher python3 -B -m unittest test_retrofit_watch_launcher.LauncherCancellationTest.test_sigterm_waits_for_resistant_descendant_before_returning 2>&1) && [[ $t == *'Ran 1 test in '* && $t == *$'\nOK' ]] && o=$(TMPDIR=/tmp bash scripts/test-retrofit-watch.sh 2>&1) && [[ $o == *'test_second_skill_of_the_same_plugin_is_recorded (test_auto_mode.AutoStopTest.test_second_skill_of_the_same_plugin_is_recorded) ... ok'* && $o == *'test_write_harvest_is_private_and_outside_repos (test_auto_store.HarvestTest.test_write_harvest_is_private_and_outside_repos) ... ok'* && $o == *$'\nOK' ]]; then echo verified; else printf '%s\n' "$t" "$o" >&2; echo failed; fi` → `verified` | done | bc0347b |
 | R5 | Não confundir erro da consulta de processos com a saída do grupo no cancelamento | `if t=$(PYTHONPATH=tests/launcher python3 -B -m unittest test_retrofit_watch_launcher.LauncherCancellationTest.test_sigterm_waits_with_bsd_ps_personality test_retrofit_watch_launcher.LauncherCancellationTest.test_sigterm_retries_after_failed_process_scan 2>&1) && [[ $t == *'Ran 2 tests in '* && $t == *$'\nOK' ]] && o=$(test -e /tmp/.git && TMPDIR=/tmp bash scripts/test-retrofit-watch.sh 2>&1) && [[ $o == *'test_second_skill_of_the_same_plugin_is_recorded (test_auto_mode.AutoStopTest.test_second_skill_of_the_same_plugin_is_recorded) ... ok'* && $o == *'test_write_harvest_is_private_and_outside_repos (test_auto_store.HarvestTest.test_write_harvest_is_private_and_outside_repos) ... ok'* && $o == *$'\nOK' ]]; then echo verified; else printf '%s\n' "$t" "$o" >&2; echo failed; fi` → `verified` | done | 5410bae |
-
 | R6 | Concluir o cancelamento quando a consulta falha persistentemente | `PYTHONPATH=tests/launcher python3 -B -m unittest test_retrofit_watch_launcher.LauncherCancellationTest.test_sigterm_waits_with_legacy_ps_override test_retrofit_watch_launcher.LauncherCancellationTest.test_sigterm_preserves_temp_when_process_scan_stays_unavailable; echo $?` → `0` | done | ed9371e |
 
 ## Incrementos de fix (QA e REVIEW)

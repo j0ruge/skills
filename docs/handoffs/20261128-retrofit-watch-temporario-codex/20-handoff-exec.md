@@ -27,7 +27,7 @@ O gate da loja, as 19 sondas dirigidas e a descoberta ampla de 658 testes passar
 ```text
 test_second_skill_of_the_same_plugin_is_recorded (test_auto_mode.AutoStopTest.test_second_skill_of_the_same_plugin_is_recorded) ... ok
 test_write_harvest_is_private_and_outside_repos (test_auto_store.HarvestTest.test_write_harvest_is_private_and_outside_repos) ... ok
-Ran 658 tests in 293.545s
+Ran 658 tests in 267.118s
 OK
 ```
 
