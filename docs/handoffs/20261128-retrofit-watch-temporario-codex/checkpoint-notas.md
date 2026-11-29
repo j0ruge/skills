@@ -95,3 +95,4 @@
 - 2026-11-28 21:44 · `R4` · R4 sabotage: pausa trocada por operação nula → test_sigterm_waits_for_resistant_descendant_before_returning vermelho por não ceder a CPU entre consultas (rc 1).
 - 2026-11-28 21:44 · `R4` · No conteúdo de `bc0347b`, I1 devolveu `isolated`, R4 devolveu `verified` e a descoberta passou com Ran 658 tests in 293.500s, sem pulos. O TEST_CMD desarmado passou, com 155 testes da loja (3 pulos previstos), 144 do plugin e a validação de versões. O controle sob os mesmos tetos das sabotagens passou com 15 sondas.
 - intervention: sdd run --phase REVIEW (the starting phase was forced from the CLI) — REVIEW — 2026-11-28 23:42 · written by the runner
+- 2026-11-28 23:49 · R5 · r4 achado 1 MEDIUM: ps em modo BSD herdado ou com falha isolada faz o lançador tomar erro por grupo vazio. Na contenção com SIGKILL real, retornou 143 e limpou antes de pidfd e EOF em 6/6 contra 0/6 no controle.
