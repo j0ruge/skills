@@ -149,6 +149,27 @@ printf '%s\\n' "$path"
     def test_sigterm_to_group_during_mktemp_removes_private_dir(self):
         self.assert_allocation_cancel(target_group=True)
 
+    def test_sigterm_before_mktemp_preserves_inherited_directory(self):
+        inherited = self.probe / "inherited"
+        inherited.mkdir()
+        canary = inherited / "canary"
+        canary.write_text("preservado")
+        self.env["tmp_dir"] = str(inherited)
+        self.stub("bash-env", r"""trap '[[ $BASH_COMMAND != tmp_dir=\$\(* ]] || {
+    : > "$PROBE/before-mktemp"
+    kill -TERM "$$"
+}' DEBUG
+""")
+        self.env["BASH_ENV"] = str(self.probe / "bash-env")
+        (self.probe / "release").touch()
+        proc = self.start()
+        self.assertEqual(proc.wait(timeout=3), 143)
+        self.assertTrue((self.probe / "before-mktemp").is_file())
+        self.assertFalse((self.probe / "paths").exists())
+        self.assertFalse((self.probe / "suite").exists())
+        self.assertTrue(canary.is_file(), "O lançador apagou o diretório herdado")
+        self.assertEqual(canary.read_text(), "preservado")
+
     def test_sigterm_just_before_suite_start_is_not_lost(self):
         self.stub("bash-env", """trap '[[ $BASH_COMMAND != "python3 -B -m unittest "* ]] || kill -TERM "$$"' DEBUG
 """)

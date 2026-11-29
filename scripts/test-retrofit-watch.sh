@@ -31,6 +31,7 @@ cancel() {
     fi
     exit "$1"
 }
+tmp_dir=
 trap '[[ -z $tmp_dir ]] || rm -rf -- "$tmp_dir"' EXIT
 trap 'cancel 129' HUP
 trap 'cancel 130' INT

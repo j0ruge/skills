@@ -34,7 +34,8 @@ Em transcript sintético na revisão `ba3da3c`, não houve pedido de retro em ne
   Para rodar a suíte completa sob demanda no sandbox Codex, execute
   `bash scripts/test-retrofit-watch.sh` da raiz da loja. O comando usa um diretório privado
   em `/dev/shm` fora de Git e o remove ao sair, mesmo se a suíte falhar.
-  Um SIGTERM ao PID do lançador cancela a suíte e remove o temporário. Se o processo da suíte
+  Um SIGTERM ao PID do lançador cancela a suíte e remove apenas o temporário criado por ele.
+  Se o sinal chegar antes da alocação, nenhum diretório é removido. Se o processo da suíte
   não encerrar em cerca de um segundo, o lançador força o encerramento. Para conferir só
   a regressão de cancelamento, rode
   `PYTHONPATH=tests/launcher python3 -B -m unittest test_retrofit_watch_launcher`.
