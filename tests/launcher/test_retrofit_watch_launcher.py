@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+import select
 import shutil
 import signal
 import subprocess
@@ -119,6 +120,45 @@ printf '%s\\n' "$path"
 
     def test_sigterm_pid_stops_active_suite(self):
         self.assert_active_cancel(signal.SIGTERM)
+
+    def test_sigterm_kills_resistant_descendant_after_suite_exits(self):
+        self.stub("python3", f"#!{sys.executable}\n" + """
+import os, pathlib, signal, time
+
+probe = pathlib.Path(os.environ["PROBE"])
+leader = os.getpid()
+if os.fork():
+    time.sleep(60)
+    raise SystemExit(0)
+
+def resist(signum, frame):
+    while os.getppid() == leader:
+        time.sleep(0.01)
+    (probe / "term-after-leader-exit").touch()
+
+signal.signal(signal.SIGTERM, resist)
+(probe / "suite.tmp").write_text(f"{leader}\\n{os.getpid()}\\n{os.environ['TMPDIR']}\\n")
+(probe / "suite.tmp").rename(probe / "suite")
+while True:
+    signal.pause()
+""")
+        (self.probe / "release").touch()
+        proc = self.start()
+        leader, child, tmp = self.ready("suite")
+        leader, child = int(leader), int(child)
+        self.assertEqual(os.getpgid(leader), leader)
+        self.assertEqual(os.getpgid(child), leader)
+        self.assertNotEqual(os.getpgid(proc.pid), leader)
+        child_fd = os.pidfd_open(child)
+        self.addCleanup(os.close, child_fd)
+        self.assertTrue(Path(tmp).is_dir())
+
+        proc.terminate()
+        self.assertEqual(proc.wait(timeout=3), 143)
+        self.assertTrue((self.probe / "term-after-leader-exit").is_file())
+        self.assertFalse(Path(tmp).exists())
+        proc.communicate(timeout=0.3)
+        self.assertEqual(select.select([child_fd], [], [], 0.3)[0], [child_fd])
 
     def test_sighup_pid_stops_active_suite(self):
         self.assert_active_cancel(signal.SIGHUP)

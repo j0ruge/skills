@@ -24,7 +24,7 @@ cancel() {
             kill -0 -- "-$!" 2>/dev/null || break
             sleep 0.1
         done
-        if kill -0 "$!" 2>/dev/null; then
+        if kill -0 -- "-$!" 2>/dev/null || kill -0 "$!" 2>/dev/null; then
             kill -KILL -- "-$!" 2>/dev/null || kill -KILL "$!" 2>/dev/null
         fi
         wait "$!" 2>/dev/null
