@@ -1,6 +1,6 @@
 # Changelog — `windows-disk-cleanup`
 
-## [Unreleased]
+## [0.3.1] — 2026-11-30
 
 - **WSL:** a diferença entre tamanho do VHDX e uso do guest não prevê o ganho da compactação. Medir o VHDX e
   o volume do Windows antes e depois.

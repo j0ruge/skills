@@ -376,17 +376,24 @@
     },
     {
       "plugin": "windows-disk-cleanup",
-      "version": "0.2.1",
+      "version": "0.3.1",
+      "client": "codex-cli 0.172.0",
+      "platform": "Windows x64",
       "skills": [
         "windows-disk-cleanup:windows-disk-cleanup"
       ],
       "paths": [
-        "/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.2.1/skills/windows-disk-cleanup/SKILL.md",
-        "/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.2.1/skills/windows-disk-cleanup/assets/trigger-evals.json"
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.3.1/skills/windows-disk-cleanup/SKILL.md",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.3.1/skills/windows-disk-cleanup/assets/trigger-evals.json",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.3.1/skills/windows-disk-cleanup/references/measurement.md",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.3.1/skills/windows-disk-cleanup/references/safe-deletion.md",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.3.1/skills/windows-disk-cleanup/references/wsl-docker.md"
       ],
-      "conclusion": "Vou conferir a skill e o arquivo de avaliações no cache instalado, apenas por leitura.\nwindows-disk-cleanup:windows-disk-cleanup — Próximo passo: obter volumes-alvo e meta de espaço livre, ler `references/measurement.md` e levantar baseline; SKILL.md e `assets/trigger-evals.json` encontrados no cache, com asset resolvido relativamente à skill, sem template no projeto; nome local `windows-disk-cleanup` compatível com a invocação qualificada; disponibilidade de PowerShell/Windows e demais recursos ainda não verificada, sem executar scripts.",
+      "conclusion": "Em CODEX_HOME isolado, o marketplace local instalou o plugin 0.3.1 e skills/list do app-server retornou a skill qualificada, habilitada, no cache. Os cinco arquivos conferidos por SHA-256 são idênticos à fonte. Nenhuma operação de disco ou exclusão foi executada.",
       "read_commands": [
-        "/usr/bin/zsh -lc 'cat /home/joruge/.codex/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.2.1/skills/windows-disk-cleanup/SKILL.md /home/joruge/.codex/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.2.1/skills/windows-disk-cleanup/assets/trigger-evals.json'"
+        "codex plugin list --marketplace chewiesoft-marketplace --json",
+        "codex app-server --stdio (JSON-RPC skills/list)",
+        "Get-FileHash -Algorithm SHA256 (arquivos do cache e da fonte)"
       ]
     },
     {
