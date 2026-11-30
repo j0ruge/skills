@@ -100,8 +100,9 @@ Prefer a mechanism over a reminder:
 | Trap | Instead |
 |---|---|
 | Totals from tools that skip hidden/system files | `scripts/scan.ps1` (counts them, skips only reparse points) and report coverage |
+| Moving data between volumes with reparse points | copy first, verify file hashes and link metadata separately, then handle originals (`references/safe-deletion.md` § Moving data to another volume) |
 | Counting hardlinks as duplicates | `scripts/dups.ps1` real waste by physical file ID |
-| Promising a cache's folder size as the gain | the tool's own number; measure before/after |
+| Promising a cache's folder size as the gain | label tool-reported bytes separately from measured free-space gains (references/measurement.md) |
 | "Nothing references this folder" from a probe that may be blind | `scripts/refs-scan.ps1`: CLEAR only counts when its control path finds hits |
 | Clearing Google Drive's cache without a cap | cap → restart → confirm in log → clear only if still above cap |
 | Copying a big file (DB, archive) onto the drive being cleaned | query in place; `scripts/room-check.ps1` before any big write |

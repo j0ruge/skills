@@ -43,6 +43,13 @@ Pick `-OutDir` on a drive with room (`scripts/room-check.ps1`), never inside the
 | Sparse / compressed files | logical size ≠ space on disk | rare outside cloud caches; treat cache numbers as upper bounds |
 | A cache's size is not what clearing frees | uv showed 7.4 GB, `prune` freed 0.42 GB (one run, 2026-10) | use the tool's own estimate where one exists (`docker system df` RECLAIMABLE); where none exists (`uv cache prune` has no dry-run as of uv 0.11, 2026-07), say "frees only orphaned entries, likely far less than the folder" and measure before/after |
 
+For cache rounds, distinguish the **logical bytes reported** by the cleanup tool from the change in free
+bytes on the filesystem. If the cache is in WSL, report three figures: tool output, guest free-space delta
+(`df -B1`) and Windows volume free-space delta (`Get-Volume`), measured before and after the same round.
+In one Ubuntu run (2026-11), `uv cache prune` reported 9.9 GiB removed, the guest gained 0.38 GiB and the
+Windows volume was effectively unchanged. Shared allocation may explain a discrepancy, but do not claim a
+cause from the byte counts alone.
+
 ## Duplicates
 
 `scripts/dups.ps1 -InDir <dir> -MinBytes 50MB` reads the scanner's `*_dupcand.tsv` (all drives at once, so

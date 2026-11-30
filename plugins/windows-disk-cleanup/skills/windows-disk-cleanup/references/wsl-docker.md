@@ -18,11 +18,16 @@ The `.vhdx` grows and does not shrink on its own. Compacting frees only what is 
 wsl -d <distro> -- bash -lc "df -h /; du -xh --max-depth=2 ~ 2>/dev/null | sort -rh | head -20; du -xsh /var/cache/apt ~/.cache 2>/dev/null"
 ```
 
-If `df` used ≈ the vhdx size, compacting gains nothing (one run, 2026-10: 32 GB used inside a 33.4 GB vhdx). Clean inside first
-(`~/.cache`, `npm cache clean --force`, `yarn cache clean`, `pip cache purge`, `sudo apt clean`, merged git worktrees
-and old scratch — `catalog.md` § 6), then compact if the gap is worth it. Starting a stopped distro just to measure is
-harmless but say that you did. Until the compaction, space freed inside is not free on the Windows drive: report the
-two numbers apart.
+Compare the guest's used bytes with the host VHDX length to decide whether to investigate, but the difference is
+**not a reclaim estimate**. Guest-free blocks may still contain data and may not be reclaimable by the selected
+compaction mode. With a 116.0 GiB VHDX and 98.4 GiB used in the guest, an offline compaction shrank the VHDX by
+only 0.26 GiB and the Windows volume gained 0.27 GiB (2026-11). A successful exit does not imply a meaningful gain.
+
+Do useful Windows-side rounds first. Inspect the guest for genuinely disposable data (`catalog.md` § 6) before
+considering compaction. If a stopped distro must be started to measure it, say that you started it. Record guest
+free bytes (`df -B1`), host VHDX length and host volume free bytes as separate metrics. Compare VHDX length and
+host volume free space immediately before and after compaction. Space freed in the guest does not by itself prove
+that space returned to Windows.
 
 Compacting needs admin: `wsl --shutdown`, then `Optimize-VHD -Path <vhdx> -Mode Full` (Hyper-V module) or diskpart
 (`select vdisk file=<vhdx>`, `attach vdisk readonly`, `compact vdisk`, `detach vdisk`).

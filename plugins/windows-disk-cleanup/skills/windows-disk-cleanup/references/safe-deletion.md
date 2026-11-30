@@ -20,6 +20,24 @@ Read this before deleting anything, even once the user has authorized it.
    with the round's expected gain. Explain any gap.
 6. **Record**: round, gain measured vs estimated, surprises — in the plan's Act section.
 
+## Moving data to another volume
+
+Treat the new volume as the kept copy. Copy first without `/MOVE`, compare relative paths and lengths, and verify
+regular files by SHA-256. Save a manifest before removing originals. If removal is blocked or the user elects to do
+it manually, leave the originals intact and give the exact paths to remove. Verify both sides and remeasure
+the source volume afterward.
+
+Inventory reparse points separately without traversing them. A size scan that skips them is not a move checklist.
+For a WSL symbolic link on NTFS (tag `0xA000001D`), use Robocopy's `/SL` option to copy the link itself.
+Run `fsutil reparsepoint query` on each of the source and destination link paths, check each exit status, and
+compare the tag and raw reparse payload. Do not hash or copy the target by following the link. Other reparse
+types need their own verification. A matching link record proves preservation, not that its external target is
+reachable after the move. Check target availability separately when the data depends on it.
+
+A Robocopy /SL copy of a WSL link returned exit 1 and printed attribute error 1920 (2026-11), even though the
+destination tag and payload matched exactly. Treat the exit code and the log as signals, not proof either way.
+If the link is missing, different or unverifiable, keep the source and report the copy as incomplete.
+
 ## Tooling quirks seen in Claude Code on Windows
 
 - The Bash tool is Git Bash: paths are `/c/Users/...`. When telling the user to run something with the `!` prefix,

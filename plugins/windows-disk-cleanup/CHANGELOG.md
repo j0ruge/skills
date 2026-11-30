@@ -1,5 +1,13 @@
 # Changelog — `windows-disk-cleanup`
 
+## [Unreleased]
+
+- **WSL:** a diferença entre tamanho do VHDX e uso do guest não prevê o ganho da compactação. Medir o VHDX e
+  o volume do Windows antes e depois.
+- **Caches:** separar bytes reportados pelo `uv`, espaço medido no guest e espaço liberado no Windows.
+- **Migração entre volumes:** copiar antes de remover, conferir arquivos comuns por SHA-256 e validar tag e
+  payload de links WSL sem segui-los.
+
 ## [0.3.0] — 2026-11-20
 
 ### Desinstalar programas, worktrees e o que a ferramenta deixa no ambiente
