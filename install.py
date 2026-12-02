@@ -60,6 +60,13 @@ CURSOR_SKILL_MAP: list[dict[str, Any]] = [
         "source_dir": "plugins/cors/skills/cors",
     },
     {
+        "plugin": "handoff",
+        "cursor_name": "handoff",
+        "display": "Handoff — resume a session with a copyable file path",
+        "source_type": "skill",
+        "source_dir": "plugins/handoff/skills/handoff",
+    },
+    {
         "plugin": "n8n-ops",
         "cursor_name": "n8n-ops",
         "display": "n8n como infraestrutura — diagnosticar automacao silenciosa, importar sem duplicata, vigiar sem mentir",

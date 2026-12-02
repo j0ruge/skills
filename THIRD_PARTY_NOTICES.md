@@ -1,5 +1,7 @@
 # Third-party notices
 
+`plugins/handoff` adapts [Matt Pocock’s handoff skill](https://github.com/mattpocock/skills/blob/9603c1cc8118d08bc1b3bf34cf714f62178dea3b/skills/productivity/handoff/SKILL.md), based on commit `9603c1cc8118d08bc1b3bf34cf714f62178dea3b`. The [original MIT license and copyright notice](plugins/handoff/skills/handoff/LICENSE) are included in the distributed skill. Thank you, Matt, for sharing it.
+
 `plugins/retrofit-watch` adapts its retro criteria (moment signals, promotion rule, triage and the secret
 self-audit) from [`self-learning`](https://github.com/Kulaxyz/self-learning-skills), commit `1304fce`, under
 the following license:
