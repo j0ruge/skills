@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-**chewiesoft-marketplace** — a plugin marketplace owned by **j0ruge**. Distributes skills and commands for **Claude Code**, **Cursor** and **Codex**, developed exclusively by the owner.
+**chewiesoft-marketplace** — a plugin marketplace owned by **j0ruge**. Distributes original and credited adaptations of skills and commands for **Claude Code**, **Cursor** and **Codex**.
 
 For Claude Code, this repository follows the [Claude Code Plugin Marketplace](https://code.claude.com/docs/en/plugins-reference) specification.
 For Cursor, skills are installed via the interactive `install.py` script at the repo root.
@@ -96,6 +96,10 @@ Each `plugin.json` includes a `platforms` field declaring which platforms suppor
 4. If the plugin supports Cursor, add a mapping entry to `CURSOR_SKILL_MAP` in `install.py` so the installer knows how to copy and adapt the content.
    - For skills: add an entry with `"source_type": "skill"` pointing to the skill directory.
    - For commands: add an entry with `"source_type": "command"` and a `"cursor_description"` for Cursor's trigger-based discovery.
+
+## Third-party skill adaptations
+
+For every adapted skill, name and thank its original creator in the README section **Third-party skills we adapted**. Link to the upstream source and identify the revision. Preserve the applicable license and notices inside the distributed package, and list their location in `THIRD_PARTY_NOTICES.md`. Identify Chewiesoft as the maintainer of the adaptation.
 
 ## Skill description guidelines
 

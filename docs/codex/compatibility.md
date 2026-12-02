@@ -1,6 +1,6 @@
 # Compatibilidade Codex
 
-Inventário dos 34 plugins: 31 auditados em 2026-10-22; `windows-games-linux` entrou em 2026-10-23 sem avaliação Codex (`not_checked`), `env-docs-sync` entrou em 2026-10-27, avaliado na entrada, e `prompt-cache-audit` entrou em 2026-11-17 como `unsupported`. Apenas `supported` entra no catálogo.
+Inventário dos 35 plugins: 31 auditados em 2026-10-22; `windows-games-linux` entrou em 2026-10-23 sem avaliação Codex (`not_checked`), `env-docs-sync` entrou em 2026-10-27, avaliado na entrada, e `prompt-cache-audit` entrou em 2026-11-17 como `unsupported`, e `handoff` entrou em 2026-12-02 com smoke em CLI 0.173.0. Apenas `supported` entra no catálogo.
 Os smokes cobrem instalação, descoberta, leitura no cache e entrada de cada workflow;
 operações integrais de domínio e dependências autenticadas não fazem parte do smoke.
 Ubuntu 24.04/CLI 0.163.0 é a cobertura medida (o `hook-builder` 0.2.0, em 2026-10-27, na 0.164.0, o `env-docs-sync` 0.1.0, no mesmo dia, na 0.165.0, e o `todo-to-github-issues` 2.9.8, em 2026-11-15, na 0.167.1); desktop, macOS e Windows permanecem
@@ -23,6 +23,7 @@ Versão mínima ainda não estabelecida. Veja [verification.md](verification.md)
 | env-docs-sync | `supported` | `skills/env-docs-sync/SKILL.md` | 7 arquivos de scripts/referências/templates/assets | Python 3.11+ (stdlib) e git; ssh para o Sync remoto e gh opcional para a seção CI/CD; o destino `kb` usa a CLI e as credenciais do próprio projeto. Os hooks (PostToolUse, Stop, SessionStart) só rodam no Codex depois que `install --codex --apply` grava o trust no `config.toml`, e cada update do pacote pede o comando de novo. Smoke de 2026-10-27 no codex-cli 0.165.0, num `CODEX_HOME` descartável: instalação, descoberta `env-docs-sync:env-docs-sync`, leitura de `references/hosts.md` pelo cache, os 4 hooks `trusted` no `hooks/list` e disparo pela cópia instalada (SessionStart, `apply_patch`, Stop) num sandbox apontado para uma página sintética, sem `--dangerously-bypass-hook-trust`. A sessão interativa (TUI) não foi medida. |
 | executar-task | `supported` | `commands/executar-task.md` | 0 arquivos de scripts/referências/templates/assets | Projeto com tarefas e ferramentas da stack. Testes e convenções dependem do projeto consumidor. |
 | git-housekeeping | `supported` | `skills/git-housekeeping/SKILL.md` | 8 arquivos de scripts/referências/templates/assets | Python 3, Git; gh opcional para comprovar squash. Planejamento/análise são separados da aplicação autorizada. |
+| handoff | `supported` | `skills/handoff/SKILL.md` | Licença MIT e `agents/openai.yaml` | Ubuntu 24.04, Codex CLI 0.173.0. Em perfil isolado, instalou a 0.1.2, descobriu `handoff:handoff`, conferiu os arquivos no cache e executou a skill explicitamente. Um cenário sintético gerou um Markdown temporário e exibiu seu caminho absoluto sozinho em um bloco copiável. A política de invocação explícita está em `agents/openai.yaml`. |
 | hook-builder | `supported` | `skills/hook-builder/SKILL.md` | 29 arquivos de scripts/referências/templates/assets | Python 3 (stdlib); Claude Code e/ou Codex CLI, conforme o host do hook. Contrato Codex conferido no código da tag rust-v0.164.0 e em probe com `codex exec` (`references/codex.md`); smoke de 2026-10-27 no codex-cli 0.164.0: instalação, descoberta `hook-builder:hook-builder`, leitura de `references/codex.md` pelo cache e fixtures Codex no `hook_test.py`. |
 | html-presentation | `supported` | `skills/html-presentation/SKILL.md` | 8 arquivos de scripts/referências/templates/assets | Python, navegador/Playwright, ferramentas de PDF conforme a origem. Reviewer deck-reviewer é específico do Claude; no Codex use revisor nativo de contexto independente conforme references/review.md. |
 | kaizen-software | `supported` | `skills/kaizen-software/SKILL.md` | 5 arquivos de scripts/referências/templates/assets | Leitura/escrita de Markdown e ferramentas do projeto. Referências e templates PDCA locais; sem dependência de runtime Claude. |
@@ -54,10 +55,10 @@ O campo `platforms` dos manifestos é uma declaração deste repositório. A fil
 real vem do catálogo Codex próprio, cuja precedência foi provada no CLI.
 Campos de frontmatter exclusivos de Claude/Cursor geram `A4 AVISO` no auditor local
 e avisos em `validate-versions.py`. Com o validador externo disponível
-(`--external auto`, via skills-ref/agentskills/uvx), release e ticket recebem
+(`--external auto`, via skills-ref/agentskills/uvx), release, ticket e handoff recebem
 `G2 ERRO` e o auditor retorna 1 por esses campos fora da spec. Esse limite de
 portabilidade é explícito: Codex não os herda, e a regra de interseção não foi
-relaxada. A política explícita de release é validada separadamente.
+relaxada. As políticas explícitas de release e handoff são verificadas no pacote Codex.
 
 As skills ddd, pdf-generation e release usam o texto da mensagem de invocação
 quando `$ARGUMENTS` permanece literal; os hosts que substituem o bloco continuam
