@@ -13,7 +13,7 @@ Quote every glob in a shell command (`grep -rn X --include='*.ts'`). zsh aborts 
 
 ## Build two buckets
 
-- **BUCKET A (introduced/orphaned by THIS PR)**: symbols/files the diff ADDED that nothing references yet, and symbols/files the diff ORPHANED (last caller/import removed). For each candidate, grep the WHOLE repo (excluding the defining file) for references — including non-code files (HTML/JSX templates, JSON/YAML config, SQL, route manifests, DI registration, .env). Zero refs + not public-API + not framework/dynamically-wired → flag.
+- **BUCKET A (introduced/orphaned by THIS PR)**: symbols/files the diff ADDED that nothing references yet, and symbols/files the diff ORPHANED (last caller/import removed). For each candidate, grep the WHOLE repo (excluding the defining file) for references — including non-code files (HTML/JSX templates, JSON/YAML config, SQL, route manifests, DI registration, .env). Zero refs + not public-API + not framework/dynamically-wired → flag. A `none` here lists, under `ADDED_SYMBOLS_CHECKED`, every symbol the diff added with one caller `path:line` outside its definition, or the guardrail that exempts it with its evidence — never a blanket reason ("public entry points", "reached through `<module>.*`") for several symbols at once: a function the PR created and left without a caller passed that way as public API.
 - **BUCKET B (pre-existing, opportunistic) — only when the launch prompt says focus `dead-code` or `Sweep: full`.** Otherwise skip it entirely (no tooling run, no repo-wide grep beyond Bucket A's reference checks) and put the single line `BUCKET_B: skipped (run with dead-code focus for the repo-wide pass)` in its place in the return template. When it is on: if any dead-code tooling is runnable (npx knip / npx ts-prune / npx depcheck / vulture / ruff / dotnet build warnings / deadcode / staticcheck), run it READ-ONLY and collect repo-wide dead code NOT touched by this PR. CAP this bucket at ~10 highest-impact entries + a total count. If no tooling is available, say so and leave Bucket B with only what the grep deepsearch surfaced.
 
 ## Apply the guardrails before flagging anything
@@ -39,6 +39,8 @@ BUCKET_A (introduced/orphaned by this PR):
   confidence: High | Medium | Low
   recommendation: <one-line cleanup>
 - ... (or 'none')
+ADDED_SYMBOLS_CHECKED:   (required when BUCKET_A is 'none'; one line per symbol the diff added)
+- <name> — caller: <path>:<line>  |  guardrail: <which one> (<evidence>)
 
 BUCKET_B (pre-existing, capped):
 - symbol_or_file: <name>

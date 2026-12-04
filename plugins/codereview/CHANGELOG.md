@@ -2,6 +2,34 @@
 
 Formato: [Semantic Versioning](https://semver.org/)
 
+## [2.30.3] — 2026-12-04
+
+### Um Bucket A `none` traz o chamador de cada símbolo novo
+
+Patch: uma lição de uma revisão de PR com a skill (codereview 2.30.2), sem mudar gatilho.
+
+- **O retorno do sweep** (`references/sweep-agent.md`). O sweep da Fase B2 devolveu
+  `BUCKET_A: none` e despachou os achados do `vulture` com uma justificativa em bloco: "public entry
+  points of the new modules, reached through `<módulo>.*` calls". Na Fase C, um `grep -w` pelo nome
+  achou só a definição de uma das funções: o próprio PR a criou, e ela ficou sem chamador quando o
+  código passou a usar outra. O relatório tinha saído `Status: clean`. O template aceitava `none` sem
+  prova por símbolo, e o orquestrador não tinha o que conferir. Agora o `none` vem com
+  `ADDED_SYMBOLS_CHECKED`: cada símbolo que o diff adicionou, com um chamador `path:line` fora da
+  definição ou o guardrail que o isenta, com a evidência. Justificativa em bloco para vários símbolos
+  não vale. Nas rodadas seguintes da mesma série, os sweeps já listavam o chamador por símbolo, e essa
+  lista se conferia.
+- **O `clean` do relatório** (`references/report-template.md`). A Fase C escreve
+  `Status: clean` só depois de ler essa lista. O símbolo que vem sem chamador `path:line` e sem
+  guardrail nomeado com a evidência (a justificativa em bloco), ou a lista que falta, passa por
+  `grep -rnw` no repo inteiro antes; sem ocorrência fora da definição, vira linha do Bucket A. O
+  símbolo isento por guardrail com evidência fica como o sweep o devolveu: API pública e wiring
+  dinâmico são "Do NOT flag" no `detection-passes.md`, e o grep estático não enxerga o segundo.
+- **Teste** (`tests/test_prose_contract.py`, `TestBucketANoneComProva`): os dois trechos ficam no
+  contrato. Cada parte da correção, desfeita, deixa o teste vermelho.
+
+Dívida pré-existente, fora deste patch: o C1 (`SKILL.md` com 21.427 chars) e o C2 (a cadeia
+`configuration.md` → `verification-round.md`/`verify-agent.md`) do baseline.
+
 ## [2.30.2] — 2026-11-24
 
 ### O mutante morto numa máquina só prova o sensor nessa máquina

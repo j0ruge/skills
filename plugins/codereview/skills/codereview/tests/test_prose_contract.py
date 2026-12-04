@@ -157,5 +157,28 @@ class TestRelatorioDaRodada(unittest.TestCase):
         self.assertIn("{v} verifiers", (REF / "runtime-routing.md").read_text(encoding="utf-8"))
 
 
+class TestBucketANoneComProva(unittest.TestCase):
+    """Um 'none' no Bucket A sustentado por justificativa em bloco ('public entry points, reached
+    through <módulo>.*') deixou passar uma função que o próprio PR criou sem chamador, e o relatório
+    saiu 'clean'. O 'none' precisa trazer um chamador arquivo:linha por símbolo novo, e o
+    orquestrador confere com grep -w o que vier sem ele, antes de escrever o 'clean'."""
+
+    def test_sweep_devolve_o_chamador_de_cada_simbolo_novo(self):
+        t = (REF / "sweep-agent.md").read_text(encoding="utf-8")
+        for trecho in ("ADDED_SYMBOLS_CHECKED:", "caller: <path>:<line>", "guardrail: <which one>",
+                       "never a blanket reason"):
+            self.assertIn(trecho, t)
+
+    def test_clean_so_depois_de_conferir_o_none(self):
+        t = TEMPLATE.read_text(encoding="utf-8")
+        for trecho in ("`ADDED_SYMBOLS_CHECKED`", "grep -rnw",
+                       "neither a caller `path:line` nor a named guardrail with its evidence",
+                       "exempted by a named guardrail with its evidence stays as the sweep returned it"):
+            self.assertIn(trecho, t)
+        # O grep vale só para a justificativa em bloco: o símbolo isento por guardrail com evidência
+        # (API pública, wiring dinâmico) é "Do NOT flag" e daria zero no grep estático.
+        self.assertNotIn("a symbol it lists without a caller `path:line`, or the list missing", t)
+
+
 if __name__ == "__main__":
     unittest.main()
