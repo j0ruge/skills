@@ -223,16 +223,20 @@ Todo `publish`, também o que a tabela manda rodar de novo, vai com `run_in_back
 **A limpeza do lote.** Com rc 0, a porta tira o worktree e o ramo do lote da loja, provando de novo
 na hora:
 - o worktree está no ramo do lote, com a ponta no commit publicado, e esse commit está no `origin/main`;
-- não há mudança fora do commit (`--untracked-files=all`, que a config do dono não cala);
+- não há mudança fora do commit (`--untracked-files=all`, que a config do dono não cala), nem entrada do
+  índice com `assume-unchanged` ou `skip-worktree`, que esconde a mudança do status;
 - não há ignorado além de cache (`__pycache__/`, `.pytest_cache/`, `*.pyc`);
-- nenhum processo tem o diretório atual lá dentro (pelo `/proc`; sem ele, fica).
+- nenhum processo tem o diretório atual lá dentro (pelo `/proc`; sem ele, fica). O cwd que o kernel não
+  deixa ler fica de fora, como na `git-housekeeping`.
 
-O `git worktree remove` vai sem `--force`, e o ramo sai por `update-ref -d` com o sha esperado. A linha
-final leva `limpeza`: `ok`, ou `ficou: <por quê>`, e então o worktree e o ramo ficam para a
-`git-housekeeping`. Antes de mexer, a porta grava a linha com `limpeza: pendente`. Um `publish` depois
-de uma porta que morreu no meio termina o que faltou. Um `publish` sobre o lote já limpo devolve a última
-linha, sem gravar nada. Com rc 4, o worktree fica: a retomada compara a cópia instalada com ele. O lote
-privado não passa por esta limpeza.
+O `git worktree remove` vai sem `--force`. O ramo sai por `update-ref -d` com o sha esperado, e só quando
+nenhum worktree o usa. A linha final leva `limpeza`: `ok`, ou `ficou: <por quê>`, e então o que não saiu
+fica para a `git-housekeeping`. O worktree pode já ter saído e só o ramo ter ficado: o motivo diz qual.
+
+Antes de mexer, a porta grava a linha com `limpeza: pendente`. Depois disso, um `publish` não reinstala:
+com `ok`, devolve a última linha; com `pendente` (uma porta que morreu no meio) ou `ficou`, tenta a
+limpeza de novo, e só grava linha se o motivo mudou. Com rc 4, o worktree fica: a retomada compara a
+cópia instalada com ele. O lote privado não passa por esta limpeza.
 
 | rc | O que houve | O que fazer |
 |---|---|---|

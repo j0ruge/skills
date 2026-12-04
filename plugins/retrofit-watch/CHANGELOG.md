@@ -8,13 +8,14 @@
   ficaram assim até uma limpeza à parte.
 - Antes de remover, a porta prova de novo, na hora:
   - o worktree está no ramo do lote, com a ponta no commit publicado e esse commit no `origin/main`;
-  - não há mudança fora do commit, nem ignorado além de cache;
-  - nenhum processo tem o diretório atual lá dentro.
+  - não há mudança fora do commit, entrada escondida do status no índice, nem ignorado além de cache;
+  - nenhum processo tem o diretório atual lá dentro, e nenhum worktree usa o ramo.
   O que não prova fica, e o campo novo `limpeza` da linha diz por quê.
-- Com rc 4, o worktree fica para a retomada. A porta grava `limpeza: pendente` antes de mexer, e um
-  `publish` depois de uma porta morta no meio termina a limpeza, sem segurar o lote publicado.
-- 13 testes novos. Os mutantes das guardas morreram, menos o do sha no `update-ref -d`: ele só faz
-  diferença numa corrida contra a conferência que vem antes.
+- Com rc 4, o worktree fica para a retomada. A porta grava `limpeza: pendente` antes de mexer. Daí em
+  diante, um `publish` não reinstala e não segura o lote publicado: ele termina ou tenta de novo a
+  limpeza, e grava linha só quando o motivo muda.
+- 21 testes novos. Dos 19 mutantes das guardas, todos morreram. O sha esperado no `update-ref -d` fica como
+  defesa contra a corrida com a conferência que vem antes; mutante dele não tem teste determinístico.
 
 ## [0.5.0] — 2026-11-28
 

@@ -241,7 +241,11 @@ def _hidden(p):
     """Os caminhos do índice com `assume-unchanged` (letra minúscula no `ls-files -v`) ou `skip-worktree`
     (`S`): o `status --porcelain` não mostra a mudança deles, e a porta roda o portão e as listas do disco
     (Final-F2)."""
-    out = p.git("-c", "core.quotePath=false", "ls-files", "-v", "-z")
+    return _hidden_entries(p.git("-c", "core.quotePath=false", "ls-files", "-v", "-z"))
+
+
+def _hidden_entries(out):
+    """Os caminhos marcados na saída do `ls-files -v -z`: a regra do `_hidden`, que a limpeza repete."""
     found = []
     for entry in out.split("\0"):
         tag, _, path = entry.partition(" ")
@@ -1421,7 +1425,9 @@ def _approved_marker(worktree, env):
 def _cache_only(path):
     """O ignorado se recria sozinho: um cache de teste ou de bytecode, e não um arquivo só dali."""
     parts = path.rstrip("/").split("/")
-    return any(p in CLEANUP_CACHE_DIRS for p in parts) or path.endswith(CLEANUP_CACHE_SUFFIX)
+    # O nome de pasta de cache só vale para pasta: um arquivo ignorado chamado `.ruff_cache` é dali.
+    dirs = parts if path.endswith("/") else parts[:-1]
+    return any(p in CLEANUP_CACHE_DIRS for p in dirs) or path.endswith(CLEANUP_CACHE_SUFFIX)
 
 
 def _status_paths(worktree, env, *extra):
@@ -1446,8 +1452,12 @@ def _status_paths(worktree, env, *extra):
 
 def _processes_in(worktree):
     """Os PIDs cujo diretório atual está dentro do worktree, pelo /proc; None sem /proc (macOS): aí não
-    se sabe se uma sessão está lá dentro. Não vê a sessão que só entrou pelo shell nem um processo do
-    lado Windows, como a `git-housekeeping`."""
+    se sabe se uma sessão está lá dentro. O cwd que o kernel não deixa ler fica de fora, como na
+    `git-housekeeping`: o de todo processo de outro usuário e, do próprio, o dos que se marcam não
+    inspecionáveis (`ssh-agent`, `gpg-agent`) ou rodam noutro namespace (container). Medido numa estação em
+    2026-12-04: 637 de 832 processos ilegíveis, 6 deles do próprio usuário. Contá-los como "não sei"
+    desligaria a limpeza em toda estação; o shell e a sessão do dono se leem. Também não vê a sessão que
+    só entrou pelo shell nem um processo do lado Windows."""
     proc = Path("/proc")
     if not (proc / "self" / "cwd").exists():
         return None
@@ -1459,7 +1469,7 @@ def _processes_in(worktree):
         try:
             cwd = os.readlink(entry / "cwd")
         except OSError:
-            continue
+            continue  # saiu, ou o kernel não deixa ler (a docstring)
         if cwd == root or cwd.startswith(root + os.sep):
             found.append(entry.name)
     return sorted(found, key=int)
@@ -1484,6 +1494,13 @@ def _worktree_keeps(worktree, branch, commit, env):
                          env=env)
     if rc != 0:
         return f"o commit {commit[:SHA_SHORT]} não está no {rw_store.BASE_REF}"
+    rc, out = rw_store.run(["git", "-C", str(worktree), "-c", "core.quotePath=false", "ls-files", "-v", "-z"],
+                           env=env, stderr=subprocess.DEVNULL)
+    if rc != 0:
+        return f"git ls-files saiu {rc} no worktree"
+    hidden = _hidden_entries(out)
+    if hidden:
+        return "entrada do índice escondida do status: " + _shown(hidden)
     changed = [p for _, p in _status_paths(worktree, env)]
     if changed:
         return "mudança fora do commit: " + _shown(changed)
@@ -1499,14 +1516,30 @@ def _worktree_keeps(worktree, branch, commit, env):
 
 
 def _drop_branch(store, branch, commit, env):
-    """Apaga o ramo do lote só se ele ainda aponta o commit publicado, e esse commit está no
-    `origin/main` (o `update-ref -d` confere o sha na hora). O ramo que já saiu é "ok"."""
+    """Apaga o ramo do lote só se ele ainda aponta o commit publicado, nenhum worktree o usa e esse commit
+    está no `origin/main` (o `update-ref -d` confere o sha na hora). "ok" só com a ausência confirmada:
+    a consulta que falha (um timeout, rc 124) não é ramo ausente."""
     ref = f"refs/heads/{branch}"
-    rc, current = rw_store.run(["git", "-C", str(store), "rev-parse", "--verify", "-q", ref], env=env)
+    rc, out = rw_store.run(["git", "-C", str(store), "for-each-ref", "--format=%(refname) %(objectname)", ref],
+                           env=env, stderr=subprocess.DEVNULL)
     if rc != 0:
+        return _short(f"ficou: a consulta do ramo {branch} saiu {rc}: {out.strip()}")
+    current = next((sha for name, _, sha in (l.partition(" ") for l in out.splitlines()) if name == ref), None)
+    if current is None:
         return "ok"
-    if current.strip() != commit:
-        return f"ficou: o ramo {branch} aponta outro commit ({current.strip()[:SHA_SHORT]})"
+    if current != commit:
+        return f"ficou: o ramo {branch} aponta outro commit ({current[:SHA_SHORT]})"
+    # O `update-ref -d` não olha os worktrees: um `git worktree move` deixaria o movido num ramo apagado.
+    rc, out = rw_store.run(["git", "-C", str(store), "worktree", "list", "--porcelain"], env=env,
+                           stderr=subprocess.DEVNULL)
+    if rc != 0:
+        return f"ficou: git worktree list saiu {rc}"
+    where = None
+    for entry in out.splitlines():
+        if entry.startswith("worktree "):
+            where = entry[len("worktree "):]
+        elif entry == f"branch {ref}":
+            return f"ficou: o ramo {branch} está em uso no worktree {where}"
     rc, _ = rw_store.run(["git", "-C", str(store), "merge-base", "--is-ancestor", commit, rw_store.BASE_REF],
                          env=env)
     if rc != 0:
@@ -1627,15 +1660,19 @@ def _publish(ctx, rid, lote, effects, done):
     env = rw_store.git_env(home=ctx.home, nosystem=True)
     if retrofit.get("repo"):
         return _publish_private(ctx, rid, lote, effects, done)
-    if not worktree.is_dir():
-        # O lote publicado cujo worktree a limpeza já tirou: a linha final, ou o fim da limpeza que uma
-        # porta morta deixou em `pendente` (o ramo). Sem isso, a guarda do lugar o seguraria.
-        last = rw_auto.last_lines(rw_auto.read_registry(ctx)).get(f"{rid}/{lote}")
-        if last and last.get("resultado") == "publicado" and last.get("limpeza") == "ok":
+    last = rw_auto.last_lines(rw_auto.read_registry(ctx)).get(f"{rid}/{lote}")
+    if (last and last.get("resultado") == "publicado" and last.get("instalacao") in INSTALLED
+            and last.get("limpeza")):
+        # A limpeza só começa depois da instalação conferida: daqui em diante, sem reinstalar. `ok` devolve
+        # a linha; `pendente` (uma porta morta no meio) e `ficou` tentam de novo, com ou sem o worktree.
+        # Sem isso, o worktree que já saiu cairia na guarda do lugar e seguraria o lote publicado.
+        if last["limpeza"] == "ok":
             return last
-        if last and last.get("resultado") == "publicado" and last.get("limpeza") == CLEANUP_PENDING:
-            done["line"] = last
-            return rw_auto.append_registry(ctx, dict(last, limpeza=_cleanup(ctx, last)))
+        done["line"] = last
+        limpeza = _cleanup(ctx, last)
+        if limpeza == last["limpeza"]:
+            return last  # o mesmo motivo: nada a gravar de novo
+        return rw_auto.append_registry(ctx, dict(last, limpeza=limpeza))
     if worktree.is_dir():
         # 2. Uma falha deste fetch não se registra aqui: a guarda 3 busca de novo e a grava como `fetch`.
         rw_store.run(["git", "-C", worktree, "fetch", "origin"], env=rw_store.remote_env(ctx, worktree))
@@ -1719,6 +1756,10 @@ def publish(ctx, rid, lote, effects):
     except Exception as exc:  # noqa: BLE001 — D25: toda exceção vira linha
         detail = _short(f"{type(exc).__name__}: {exc}")
         if "line" in done:
+            if done["line"].get("limpeza"):
+                # A limpeza começou depois da instalação conferida: a linha guarda o `instalacao` dela e o
+                # `limpeza`, e a próxima chamada termina a limpeza (o atalho do `_publish`).
+                return _record(ctx, dict(done["line"], detalhe=detail))
             return _record(ctx, dict(done["line"], instalacao="clone-atras" if done["line"].get("repo")
                                       else "update", detalhe=detail))
         return _error(ctx, rid, lote, "interno", detail)
