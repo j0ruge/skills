@@ -19,6 +19,15 @@ BWRAP = shutil.which('bwrap')
 PERSONAL_HOME = Path.home()
 
 
+def _checkout_git(root):
+    """A pasta é a raiz de um checkout git? A prova arquiva o HEAD e lê a revisão dele: na árvore
+    exportada sem `.git`, como a que a porta do retrofit-watch monta para rodar a suíte, não há o que
+    provar, e o `git rev-parse HEAD` saía 128 (3 erros que seguravam toda publicação autônoma)."""
+    result = subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=root, capture_output=True, text=True)
+    return result.returncode == 0 and Path(result.stdout.strip()).resolve() == Path(root).resolve()
+
+
+@unittest.skipUnless(_checkout_git(ROOT), 'Prova real arquiva o HEAD: requer a raiz de um checkout git da loja')
 @unittest.skipUnless(CLI and BWRAP, 'Prova real requer Codex CLI e Bubblewrap no Linux')
 @unittest.skipIf(os.environ.get('SKILLS_SKIP_NATIVE_DISTRIBUTION') == '1',
                  'Rode no host: o sandbox do SDD não permite um segundo namespace Bubblewrap')
@@ -221,6 +230,28 @@ class DistributionTests(unittest.TestCase):
         self.cli('plugin', 'marketplace', 'remove', 'chewiesoft-marketplace', '--json')
         marketplaces = self.cli('plugin', 'marketplace', 'list', '--json')
         self.assertNotIn('chewiesoft-marketplace', [m['name'] for m in marketplaces['marketplaces']])
+
+
+class CheckoutGitTests(unittest.TestCase):
+    """A prova real arquiva o HEAD e lê a revisão: só roda na raiz de um checkout git da loja."""
+
+    def test_pasta_sem_git_nao_e_checkout(self):
+        """A árvore que a porta do retrofit-watch exporta não tem `.git`: a prova é pulada, e não quebra."""
+        with tempfile.TemporaryDirectory() as d:
+            self.assertFalse(_checkout_git(Path(d)))
+
+    def test_raiz_de_um_repo_git_e_checkout(self):
+        """Na raiz de um repositório (o clone ou um worktree), a prova roda."""
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(['git', 'init', '-q', d], check=True)
+            self.assertTrue(_checkout_git(Path(d)))
+
+    def test_subpasta_de_um_repo_nao_e_a_raiz(self):
+        """Uma pasta exportada dentro de outro repositório não é a loja: o HEAD arquivado seria o do outro."""
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(['git', 'init', '-q', d], check=True)
+            (Path(d) / 'arvore').mkdir()
+            self.assertFalse(_checkout_git(Path(d) / 'arvore'))
 
 
 if __name__ == '__main__':
