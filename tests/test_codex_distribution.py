@@ -12,6 +12,7 @@ import tarfile
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = shutil.which('codex')
@@ -19,11 +20,27 @@ BWRAP = shutil.which('bwrap')
 PERSONAL_HOME = Path.home()
 
 
+# As variáveis que um hook do git exporta e que passam por cima do cwd (as mesmas do
+# `scripts/anonymity-gate.py`): com elas, o git responderia por outro repositório.
+GIT_FORA = frozenset({'GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY',
+                      'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_COMMON_DIR'})
+
+
+def _git_env():
+    """O ambiente sem as variáveis que escolhem o repositório: o git acha o repositório pelo cwd."""
+    return {k: v for k, v in os.environ.items() if k not in GIT_FORA}
+
+
 def _checkout_git(root):
     """A pasta é a raiz de um checkout git? A prova arquiva o HEAD e lê a revisão dele: na árvore
     exportada sem `.git`, como a que a porta do retrofit-watch monta para rodar a suíte, não há o que
-    provar, e o `git rev-parse HEAD` saía 128 (3 erros que seguravam toda publicação autônoma)."""
-    result = subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=root, capture_output=True, text=True)
+    provar, e o `git rev-parse HEAD` saía 128 (3 erros que seguravam toda publicação autônoma). Sem o
+    git no PATH, também não há: a resposta é False, e a importação do módulo não quebra."""
+    try:
+        result = subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=root, capture_output=True,
+                                text=True, env=_git_env())
+    except OSError:
+        return False
     return result.returncode == 0 and Path(result.stdout.strip()).resolve() == Path(root).resolve()
 
 
@@ -232,6 +249,7 @@ class DistributionTests(unittest.TestCase):
         self.assertNotIn('chewiesoft-marketplace', [m['name'] for m in marketplaces['marketplaces']])
 
 
+@unittest.skipUnless(shutil.which('git'), 'Os casos criam repositórios: requerem o git')
 class CheckoutGitTests(unittest.TestCase):
     """A prova real arquiva o HEAD e lê a revisão: só roda na raiz de um checkout git da loja."""
 
@@ -243,15 +261,30 @@ class CheckoutGitTests(unittest.TestCase):
     def test_raiz_de_um_repo_git_e_checkout(self):
         """Na raiz de um repositório (o clone ou um worktree), a prova roda."""
         with tempfile.TemporaryDirectory() as d:
-            subprocess.run(['git', 'init', '-q', d], check=True)
+            subprocess.run(['git', 'init', '-q', d], check=True, env=_git_env())
             self.assertTrue(_checkout_git(Path(d)))
 
     def test_subpasta_de_um_repo_nao_e_a_raiz(self):
         """Uma pasta exportada dentro de outro repositório não é a loja: o HEAD arquivado seria o do outro."""
         with tempfile.TemporaryDirectory() as d:
-            subprocess.run(['git', 'init', '-q', d], check=True)
+            subprocess.run(['git', 'init', '-q', d], check=True, env=_git_env())
             (Path(d) / 'arvore').mkdir()
             self.assertFalse(_checkout_git(Path(d) / 'arvore'))
+
+    def test_git_dir_herdado_nao_desvia_a_raiz(self):
+        """Um hook do git exporta `GIT_DIR`: herdado, ele faria o `rev-parse` responder pelo outro
+        repositório, e a prova pularia num checkout válido."""
+        with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
+            for d in (a, b):
+                subprocess.run(['git', 'init', '-q', d], check=True, env=_git_env())
+            with mock.patch.dict(os.environ, {'GIT_DIR': str(Path(b) / '.git'), 'GIT_WORK_TREE': b}):
+                self.assertTrue(_checkout_git(Path(a)))
+
+    def test_sem_git_no_path_nao_e_checkout(self):
+        """Sem o binário do git, o critério diz que não há checkout: a importação do módulo não quebra, e a
+        prova pula com o motivo dela."""
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {'PATH': d}):
+            self.assertFalse(_checkout_git(Path(d)))
 
 
 if __name__ == '__main__':
