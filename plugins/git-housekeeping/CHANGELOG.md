@@ -1,5 +1,30 @@
 # Changelog — `git-housekeeping`
 
+## [0.10.2] — 2026-12-04
+
+### A branch rebaseada antes do push sai por patch-id, e a emendada não se diz mais "nunca usada"
+
+Nasceu de um scan numa loja de skills: 5 branches locais saíram em `NÃO PROVADO` com "a ponta é um
+commit da main: branch nunca usada, ou fast-forward sem PR". Todas tinham a ponta na `main` e commits
+no reflog. Em 3, o último registro era `rebase (finish)`; em 2, `commit (amend)`. O reflog guardava os
+commits de antes, fora da `main`, e isso zerava a prova. O `git cherry origin/main <sha>` deu só `-`
+nos commits que o rebase deixou e `+` nos que o amend trocou.
+
+- **O quê:** o `_commits_made_here` virou `_reflog_proof`. Um sha do reflog fora da default ainda
+  prova quando cada commit dele tem igual na default por patch-id (`git cherry <default> <sha>` só com
+  `-`). A branch sai com a evidência `reflog+patch-id` e o motivo diz isso. O amend que mudou o
+  conteúdo continua sem prova, mas o motivo passa a dizer o que o reflog diz: `N commit(s) fora da
+  main sem igual por patch-id (o reflog tem commit (amend)): <shas>`. O reset ou rebase que deixou
+  um commit para trás ganha o mesmo motivo, com "um reset ou rebase o deixou para trás".
+- **Por quê assim:** o patch-id prova que o conteúdo está na default. O amend que mudou o conteúdo
+  não tem essa prova, e apagá-lo sem ela perderia a versão de antes. Só o motivo muda: "nunca usada"
+  era falso.
+- **Testes:** 3 novos (137 → 140) em `test_fast_forward_publicado.py`: a rebaseada sai, a emendada
+  nomeia o amend, e a do reset não se diz "nunca usada". Vermelhos no código anterior, e os mutantes
+  da correção (sem o `git cherry`, sem o motivo novo, sem o amend no motivo) os derrubam.
+- **Docs:** no `SKILL.md`, a armadilha do fast-forward publicado ganha o rebase e o amend, e a
+  tabela *Como ler um "não provado"* ganha a linha do motivo novo.
+
 ## [0.10.1] — 2026-11-24
 
 ### O remoto que anda depois do fetch não derruba mais a prova calado

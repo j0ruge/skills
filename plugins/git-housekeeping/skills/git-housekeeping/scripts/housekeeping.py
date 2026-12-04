@@ -542,21 +542,46 @@ def protection(facts: Facts, *names: str) -> str:
     return ""
 
 
-def _commits_made_here(facts: Facts, name: str) -> int:
-    """Os commits que o reflog diz feitos na branch, se tudo por onde ela passou está na default.
+def _same_patch_in_default(facts: Facts, sha: str) -> bool:
+    """Cada commit de `sha` fora da default tem um igual nela por patch-id (`git cherry` só com `-`).
 
-    0 quando não há essa prova: reflog vazio ou expirado, só a criação (branch nunca usada), ou um sha
-    fora da default (um reset ou rebase que abandonou commits).
+    É o que sobra de um rebase: o commit de antes fica no reflog, fora da default, e o patch dele está
+    lá com outro sha. Um amend muda o patch, e então o `git cherry` dá `+`.
+    """
+    proc = run_git(facts.repo, "cherry", facts.default_sha, sha)
+    lines = [line for line in proc.stdout.splitlines() if line.strip()]
+    return proc.returncode == 0 and bool(lines) and all(line.startswith("- ") for line in lines)
+
+
+def _reflog_proof(facts: Facts, name: str) -> tuple:
+    """(commits feitos, evidência, motivo) do que o reflog diz da branch cuja ponta está na default.
+
+    Os commits feitos contam só se tudo por onde a branch passou está na default, ou tem nela um igual
+    por patch-id (o rebase antes do push). Sem prova, devolve 0 e o motivo: vazio quando o reflog não
+    tem commit feito (a branch nunca usada, ou o reflog expirado), e o commit fora da default quando um
+    amend, reset ou rebase o deixou para trás.
     """
     proc = run_git(facts.repo, "reflog", "show", "--format=%H %gs", f"refs/heads/{name}", "--")
     entries = [line.split(" ", 1) for line in proc.stdout.splitlines() if line.strip()]
     if proc.returncode != 0 or not entries:
-        return 0
+        return 0, "", ""
     made = sum(1 for e in entries if len(e) == 2 and e[1].startswith("commit"))
-    shas = {e[0] for e in entries}
-    if not made or any(not is_ancestor(facts.repo, sha, facts.default_sha) for sha in shas):
-        return 0
-    return made
+    if not made:
+        return 0, "", ""
+    outside = [sha for sha in dict.fromkeys(e[0] for e in entries)
+               if not is_ancestor(facts.repo, sha, facts.default_sha)]
+    if not outside:
+        return made, "reflog", ""
+    unmatched = [sha for sha in outside if not _same_patch_in_default(facts, sha)]
+    if not unmatched:
+        return made, "reflog+patch-id", ""
+    d = facts.default
+    how = ("o reflog tem commit (amend)" if any(len(e) == 2 and e[1].startswith("commit (amend)")
+                                                for e in entries)
+           else "um reset ou rebase o deixou para trás")
+    shas = ", ".join(sha[:7] for sha in unmatched[:3]) + (" …" if len(unmatched) > 3 else "")
+    return 0, "", (f"a ponta é um commit da {d}, mas o reflog guarda {len(unmatched)} commit(s) fora da "
+                   f"{d} sem igual por patch-id ({how}): {shas}")
 
 
 def _classify_local_base(facts: Facts, b: LocalBranch) -> Item:
@@ -581,11 +606,15 @@ def _classify_local_base(facts: Facts, b: LocalBranch) -> Item:
         return item("keep", reason)
     decision, reason, evidence = merge_proof(facts, remote_name, b.sha)
     if decision == "unproven" and is_ancestor(facts.repo, b.sha, facts.default_sha):
-        made = _commits_made_here(facts, b.name)
+        made, proof, why = _reflog_proof(facts, b.name)
         if made:
-            decision, evidence = "delete", "reflog"
+            decision, evidence = "delete", proof
             reason = (f"fast-forward na {facts.default}: os {made} commit(s) feitos nesta branch "
                       f"(reflog) estão nela")
+            if proof == "reflog+patch-id":
+                reason += ", e os que o reflog guarda fora dela têm igual nela por patch-id"
+        elif why:
+            reason = why
     if decision == "keep" and not b.upstream_remote:
         reason = "não mergeada: trabalho só local"
     if decision != "delete" and on_remote and on_remote not in facts.remote_heads:

@@ -2,7 +2,7 @@
 name: git-housekeeping
 description: "Safely deletes merged git branches (local and remote) and their worktrees, and clears session scratch folders (old handoffs, temp dirs). A read-only scan proves each merge and each folder's other copy; only the approved plan runs, with sha leases, a quarantine and confirmations. Triggers — merged branches, branch cleanup, stale worktrees, git housekeeping, prune branches, old handoffs, scratch folders."
 metadata:
-  version: 0.10.1
+  version: 0.10.2
 ---
 
 # git-housekeeping
@@ -29,7 +29,10 @@ foram medidos no git 2.43.0 em 2026-10-20, num repo descartável.
 - `git worktree add -b X <wt> origin/main` deixa `X` rastreando a `main`, e o fast-forward publicado
   (`push origin HEAD:main`) deixa a ponta num commit da `main`, como a de uma branch nunca usada.
   Quem os separa é o reflog local: com commits feitos nela, todos na default, a branch sai (evidência `reflog`). Medido em
-  2026-10-25: quatro `retrofit-*` ficavam presas como se fossem a branch default.
+  2026-10-25: quatro `retrofit-*` ficavam presas como se fossem a branch default. O rebase sobre o
+  `origin/main` antes do push deixa no reflog os commits de antes, fora da default: eles provam por
+  patch-id (`git cherry <default> <sha>` só com `-`, evidência `reflog+patch-id`). O amend que mudou o
+  conteúdo dá `+` e não se prova (medido em 2026-12-04, em 5 branches rebaseadas ou emendadas antes do push: 2 provaram assim).
 - O `.venv` que é symlink para o do checkout aparece entre os ignorados sem a barra final, porque
   para o git o link é arquivo. O `git worktree remove` apaga só o link, e o destino fica: medido em
   2026-10-26 em 5 worktrees, com um processo rodando do `.venv` do checkout. O
@@ -159,7 +162,8 @@ fora mesmo assim, rode o `analyze.py` de novo e mostre o motivo novo antes.
 |---|---|---|
 | `a ponta andou depois do merge: N commit(s) depois` | Há commit na branch que não está na default. | Abrir PR com o que sobrou, ou decidir que é descartável. |
 | `mergeada na staging, não na main` | O código só está na branch de integração. | Esperar a promoção para a default. |
-| `a ponta é um commit da main: branch nunca usada, ou fast-forward sem PR` | Não dá para distinguir branch recém-criada de merge fast-forward. Na branch local, o reflog distingue: com commits feitos nela, todos na main, ela sai; aqui chega a nunca usada, ou a que abandonou um commit. | Apagar à mão, se ele souber qual é. |
+| `a ponta é um commit da main: branch nunca usada, ou fast-forward sem PR` | Não dá para distinguir branch recém-criada de merge fast-forward. Na branch local, o reflog distingue: com commits feitos nela, todos na main (ou iguais por patch-id), ela sai; aqui chega a nunca usada. | Apagar à mão, se ele souber qual é. |
+| `a ponta é um commit da main, mas o reflog guarda N commit(s) fora da main sem igual por patch-id (…)` | Um amend, reset ou rebase deixou para trás um commit cujo conteúdo não está na main. O motivo dá os shas. | `git show <sha>`: se o conteúdo é descartável, apagar à mão. |
 | `sem prova por PR (...)` | Sem `gh` (ou remoto fora do GitHub), o squash não se prova. | `gh auth login` e analisar de novo. |
 | `o PR aberto não pode ser conferido (...)` | Sem `gh`, nenhuma branch remota sai, nem a mergeada: apagá-la fecharia um PR aberto. | `gh auth login` e analisar de novo; a local mergeada sai assim mesmo. |
 | `esta ref é o único ponteiro local para esses commits` | O remoto apagou a branch sem merge, e o `fetch --prune` apagaria a última cópia. | Criar uma branch na ponta (`git branch <nome> <sha>`), se o trabalho importa. |
