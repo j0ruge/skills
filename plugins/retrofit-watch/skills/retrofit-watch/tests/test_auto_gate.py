@@ -1435,18 +1435,19 @@ class PublishTest(GateHarness, HookHarness, unittest.TestCase):
 
     def test_publish_pushes_exactly_the_reviewed_commit(self):
         rid, wt = self.clean_retrofit()
+        head = self.head(wt)  # antes: a publicação com rc 0 tira o worktree do lote
         fx = self.effects()
         line, rc = self.publish(rid, fx)
         self.assertEqual(rc, 0, line)
-        self.assertEqual(self.w.origin_main(), self.head(wt))
+        self.assertEqual(self.w.origin_main(), head)
         self.assertEqual(self.w.git(self.w.origin, "rev-list", "--count", f"{self.base}..main"), "1")
         self.assertEqual(self.marker(), "autonomous")
         self.assertEqual((line["resultado"], line["instalacao"], line["commit"], line["versao"], line["aprovado"]),
-                         ("publicado", "ok", self.head(wt), "1.0.1", False))
+                         ("publicado", "ok", head, "1.0.1", False))
         self.assertEqual((line["ramo"], line["worktree"]), (rw_store.branch_name(rid, "demo"), str(wt)))
         self.assertEqual(fx.calls, ["push", "refresh_install", "cache_matches"])
         self.assertEqual([(x["resultado"], x["instalacao"]) for x in self.lines(rid)],
-                         [("publicado", "pendente"), ("publicado", "ok")])
+                         [("publicado", "pendente"), ("publicado", "ok"), ("publicado", "ok")])
         self.assertEqual(self.lines(rid)[-1], line)
 
     def test_shared_checkout_is_untouched_by_a_publication(self):
@@ -1535,6 +1536,351 @@ class PublishTest(GateHarness, HookHarness, unittest.TestCase):
         self.assertEqual((rc, line["resultado"], line["instalacao"]), (0, "publicado", "nao-instalado"))
         self.assertNotIn("cache_matches", fx.calls)
 
+    # --- a limpeza do lote publicado -----------------------------------------------------------
+
+    def branch_ref(self, rid, lote="demo"):
+        """O sha do ramo do lote no clone da loja, ou None quando ele não existe mais."""
+        r = subprocess.run(["git", "-C", str(self.w.store), "rev-parse", "--verify", "-q",
+                            f"refs/heads/{rw_store.branch_name(rid, lote)}"],
+                           capture_output=True, text=True, env=self.w.env)
+        return r.stdout.strip() or None
+
+    @mock.patch.object(rg, "_processes_in", lambda worktree: [])  # sem depender do /proc (macOS)
+    def test_publication_removes_the_lote_worktree_and_branch(self):
+        # O cache que os testes do executor deixam (`__pycache__/`, ignorado) não segura a limpeza.
+        rid, wt = self.clean_retrofit()
+        cache = wt / "plugins/demo/__pycache__"
+        cache.mkdir()
+        (cache / "x.cpython-312.pyc").write_bytes(b"\0")
+        head = self.head(wt)
+        line, rc = self.publish(rid, self.effects())
+        self.assertEqual((rc, line["instalacao"], line["limpeza"]), (0, "ok", "ok"), line)
+        self.assertEqual((self.w.origin_main(), line["commit"]), (head, head))
+        self.assertFalse(wt.exists())
+        self.assertIsNone(self.branch_ref(rid))
+        self.assertNotIn(str(wt), self.w.git(self.w.store, "worktree", "list"))
+        self.assertEqual([(x["instalacao"], x["limpeza"]) for x in self.lines(rid)],
+                         [("pendente", None), ("ok", rg.CLEANUP_PENDING), ("ok", "ok")])
+
+    @mock.patch.object(rg, "_processes_in", lambda worktree: [])  # sem depender do /proc (macOS)
+    def test_not_installed_publication_also_cleans(self):
+        rid, wt = self.clean_retrofit()
+        line, rc = self.publish(rid, self.effects(install=(True, "nao-instalado")))
+        self.assertEqual((rc, line["instalacao"], line["limpeza"]), (0, "nao-instalado", "ok"), line)
+        self.assertFalse(wt.exists())
+
+    @mock.patch.object(rg, "_processes_in", lambda worktree: [])  # sem depender do /proc (macOS)
+    def test_install_behind_keeps_the_worktree_until_the_rerun_installs(self):
+        # O rc 4 retoma pelo worktree (a cópia instalada se compara com ele): ele fica até o rc 0.
+        rid, wt = self.clean_retrofit()
+        line, rc = self.publish(rid, self.effects(install=(False, "o update saiu 1")))
+        self.assertEqual((rc, line["limpeza"]), (4, None), line)
+        self.assertTrue(wt.is_dir())
+        self.assertIsNotNone(self.branch_ref(rid))
+        line, rc = self.publish(rid, self.effects())
+        self.assertEqual((rc, line["instalacao"], line["limpeza"]), (0, "ok", "ok"), line)
+        self.assertFalse(wt.exists())
+        self.assertIsNone(self.branch_ref(rid))
+
+    @mock.patch.object(rg, "_processes_in", lambda worktree: [])  # sem depender do /proc (macOS)
+    def test_rerun_after_the_cleanup_returns_the_published_line(self):
+        rid, wt = self.clean_retrofit()
+        first, rc = self.publish(rid, self.effects())
+        self.assertEqual((rc, first["limpeza"]), (0, "ok"), first)
+        before = self.lines(rid)
+        fx = self.effects()
+        line, rc = self.publish(rid, fx)
+        self.assertEqual((rc, line), (0, first))
+        self.assertEqual(fx.calls, [])
+        self.assertEqual(self.lines(rid), before)
+
+    def test_rerun_finishes_a_cleanup_cut_after_the_worktree(self):
+        # Uma porta morta entre o `worktree remove` e a linha final deixa `limpeza: pendente` e o ramo:
+        # a próxima chamada tira o ramo e grava o fim, sem segurar o lote publicado.
+        rid, wt = self.clean_retrofit()
+        store = str(self.w.store)
+
+        def cut(ctx, line):
+            subprocess.run(["git", "-C", store, "worktree", "remove", line["worktree"]], check=True, env=self.w.env)
+            raise KeyboardInterrupt
+
+        with mock.patch.object(rg, "_cleanup", cut):
+            with self.assertRaises(KeyboardInterrupt):
+                self.publish(rid, self.effects())
+        self.assertFalse(wt.exists())
+        self.assertIsNotNone(self.branch_ref(rid))
+        self.assertEqual(self.lines(rid)[-1]["limpeza"], rg.CLEANUP_PENDING)
+        fx = self.effects()
+        line, rc = self.publish(rid, fx)
+        self.assertEqual((rc, line["resultado"], line["limpeza"]), (0, "publicado", "ok"), line)
+        self.assertEqual(fx.calls, [])
+        self.assertIsNone(self.branch_ref(rid))
+
+    def test_rerun_keeps_a_branch_that_moved_after_the_cut(self):
+        # O ramo que alguém levou a outro commit entre o corte e a retomada não sai: ele já não é o lote.
+        rid, wt = self.clean_retrofit()
+        store = str(self.w.store)
+
+        def cut(ctx, line):
+            subprocess.run(["git", "-C", store, "worktree", "remove", line["worktree"]], check=True, env=self.w.env)
+            raise KeyboardInterrupt
+
+        with mock.patch.object(rg, "_cleanup", cut):
+            with self.assertRaises(KeyboardInterrupt):
+                self.publish(rid, self.effects())
+        branch = rw_store.branch_name(rid, "demo")
+        self.w.git(self.w.store, "update-ref", f"refs/heads/{branch}", self.base)
+        line, rc = self.publish(rid, self.effects())
+        self.assertEqual(rc, 0, line)
+        self.assertIn("aponta outro commit", line["limpeza"])
+        self.assertEqual(self.branch_ref(rid), self.base)
+
+    def test_cleanup_keeps_a_worktree_whose_commit_left_the_origin_main(self):
+        # Um force-push no `origin/main` depois da publicação tira o commit dele: o worktree é a cópia.
+        rid, wt = self.clean_retrofit()
+
+        def rewound(dest):
+            self.w.git(self.w.other, "push", "-q", "--force", "origin", f"{self.base}:main")
+            self.w.git(wt, "fetch", "-q", "origin")
+        line, rc = self.publish(rid, self.effects(after_copy=rewound))
+        self.assertEqual(rc, 0, line)
+        self.assertIn("não está no origin/main", line["limpeza"])
+        self.assertTrue(wt.is_dir())
+        self.assertIsNotNone(self.branch_ref(rid))
+
+    def test_cleanup_keeps_a_worktree_with_an_ignored_file_that_is_not_cache(self):
+        rid, wt = self.clean_retrofit()
+        self.w.ignore(wt, "*.local")
+        (wt / "notas.local").write_text("só aqui\n", encoding="utf-8")
+        line, rc = self.publish(rid, self.effects())
+        self.assertEqual(rc, 0, line)
+        self.assertTrue(line["limpeza"].startswith("ficou:"), line)
+        self.assertIn("notas.local", line["limpeza"])
+        self.assertTrue((wt / "notas.local").exists())
+        self.assertIsNotNone(self.branch_ref(rid))
+
+    def test_cleanup_keeps_a_worktree_with_a_change_outside_the_commit(self):
+        rid, wt = self.clean_retrofit()
+
+        def dirty(dest):  # durante a instalação: depois do push e antes da limpeza
+            (wt / "rascunho.txt").write_text("x\n", encoding="utf-8")
+        line, rc = self.publish(rid, self.effects(after_copy=dirty))
+        self.assertEqual(rc, 0, line)
+        self.assertTrue(line["limpeza"].startswith("ficou:"), line)
+        self.assertIn("rascunho.txt", line["limpeza"])
+        self.assertTrue((wt / "rascunho.txt").exists())
+
+    def test_cleanup_sees_a_new_file_that_the_owner_config_hides(self):
+        # Com `status.showUntrackedFiles=no`, o `git status` comum cala o arquivo novo, e o `git worktree
+        # remove` o apagaria: a guarda passa o `--untracked-files=all` explícito.
+        rid, wt = self.clean_retrofit()
+        self.w.git(self.w.store, "config", "status.showUntrackedFiles", "no")
+
+        def dirty(dest):
+            (wt / "rascunho.txt").write_text("x\n", encoding="utf-8")
+        line, rc = self.publish(rid, self.effects(after_copy=dirty))
+        self.assertEqual(rc, 0, line)
+        self.assertIn("mudança fora do commit: rascunho.txt", line["limpeza"])
+        self.assertTrue((wt / "rascunho.txt").exists())
+
+    def test_cleanup_keeps_a_worktree_whose_head_moved(self):
+        rid, wt = self.clean_retrofit()
+
+        def moved(dest):
+            (wt / "outro.txt").write_text("x\n", encoding="utf-8")
+            self.w.git(wt, "add", "outro.txt")
+            self.w.git(wt, "commit", "-q", "-m", "outro")
+        line, rc = self.publish(rid, self.effects(after_copy=moved))
+        self.assertEqual(rc, 0, line)
+        self.assertIn("a ponta andou", line["limpeza"])
+        self.assertTrue(wt.is_dir())
+        self.assertIsNotNone(self.branch_ref(rid))
+
+    @unittest.skipUnless(Path("/proc/self/cwd").exists(), "o /proc é do Linux")
+    def test_cleanup_keeps_a_worktree_with_a_process_inside(self):
+        rid, wt = self.clean_retrofit()
+        proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], cwd=wt)
+        try:
+            line, rc = self.publish(rid, self.effects())
+        finally:
+            proc.kill()
+            proc.wait()
+        self.assertEqual(rc, 0, line)
+        self.assertIn(f"pid {proc.pid}", line["limpeza"])
+        self.assertTrue(wt.is_dir())
+
+    def test_cleanup_without_proc_keeps_the_worktree(self):
+        # Sem o /proc (macOS), a porta não sabe se uma sessão está lá dentro: o worktree fica.
+        rid, wt = self.clean_retrofit()
+        with mock.patch.object(rg, "_processes_in", lambda worktree: None):
+            line, rc = self.publish(rid, self.effects())
+        self.assertEqual(rc, 0, line)
+        self.assertIn("não conferidos", line["limpeza"])
+        self.assertTrue(wt.is_dir())
+
+    def test_cleanup_keeps_a_regular_file_named_like_a_cache_dir(self):
+        # Só uma pasta conta como cache pelo nome: um arquivo ignorado chamado `.ruff_cache` é dali.
+        rid, wt = self.clean_retrofit()
+        self.w.ignore(wt, ".ruff_cache")
+        (wt / ".ruff_cache").write_text("só aqui\n", encoding="utf-8")
+        with mock.patch.object(rg, "_processes_in", lambda worktree: []):
+            line, rc = self.publish(rid, self.effects())
+        self.assertEqual(rc, 0, line)
+        self.assertIn("ignorado sem outra cópia: .ruff_cache", line["limpeza"])
+        self.assertTrue((wt / ".ruff_cache").exists())
+
+    @unittest.skipUnless(Path("/proc/self/cwd").exists(), "o /proc é do Linux")
+    def test_processes_in_skips_a_cwd_the_kernel_will_not_show(self):
+        # Decisão do PR #23 (CodeRabbit): o cwd ilegível fica de fora, e não vira "não sei". Numa estação, em
+        # 2026-12-04, 6 processos do próprio usuário (`ssh-agent`, `gpg-agent`, um container) davam
+        # PermissionError: contá-los desligaria a limpeza em toda estação. A sessão viva é legível (o teste
+        # do processo dentro do worktree).
+        def denied(path):
+            raise PermissionError(13, "negado", str(path))
+        with mock.patch.object(rg.os, "readlink", denied):
+            self.assertEqual(rg._processes_in(self.w.tmp), [])
+
+    def test_cleanup_keeps_a_worktree_with_a_hidden_index_entry(self):
+        # `assume-unchanged` esconde a edição do `git status`, e o `worktree remove` a apagaria.
+        rid, wt = self.clean_retrofit()
+
+        def hide(dest):
+            self.w.git(wt, "update-index", "--assume-unchanged", "README.md")
+            (wt / "README.md").write_text("editado só aqui\n", encoding="utf-8")
+        with mock.patch.object(rg, "_processes_in", lambda worktree: []):
+            line, rc = self.publish(rid, self.effects(after_copy=hide))
+        self.assertEqual(rc, 0, line)
+        self.assertIn("escondida do status: README.md", line["limpeza"])
+        self.assertEqual((wt / "README.md").read_text(encoding="utf-8"), "editado só aqui\n")
+
+    def test_drop_branch_reports_a_failed_lookup(self):
+        # Só a ausência confirmada é "ok": a consulta do ramo que cai (timeout, rc 124) deixa o ramo.
+        rid, wt = self.clean_retrofit()
+        head = self.head(wt)
+        real = rw_store.run
+
+        def flaky(cmd, *a, **kw):
+            if "for-each-ref" in cmd or ("rev-parse" in cmd and "--verify" in cmd):
+                return 124, "timeout"
+            return real(cmd, *a, **kw)
+        env = rw_store.git_env(home=self.w.home, nosystem=True)
+        with mock.patch.object(rw_store, "run", flaky):
+            got = rg._drop_branch(self.w.store, rw_store.branch_name(rid, "demo"), head, env)
+        self.assertTrue(got.startswith("ficou:"), got)
+        self.assertIsNotNone(self.branch_ref(rid))
+
+    def test_rerun_keeps_a_branch_checked_out_in_a_moved_worktree(self):
+        # Um `git worktree move` entre o corte e a retomada: o ramo segue em uso, e o `update-ref -d` não
+        # confere isso sozinho.
+        rid, wt = self.clean_retrofit()
+        moved = self.w.tmp / "movido"
+        store = str(self.w.store)
+
+        def cut(ctx, line):
+            subprocess.run(["git", "-C", store, "worktree", "move", line["worktree"], str(moved)], check=True,
+                           env=self.w.env)
+            raise KeyboardInterrupt
+
+        with mock.patch.object(rg, "_cleanup", cut):
+            with self.assertRaises(KeyboardInterrupt):
+                self.publish(rid, self.effects())
+        line, rc = self.publish(rid, self.effects())
+        self.assertEqual(rc, 0, line)
+        self.assertIn("em uso no worktree", line["limpeza"])
+        self.assertIsNotNone(self.branch_ref(rid))
+        self.assertTrue(moved.is_dir())
+
+    def test_rerun_of_a_pending_cleanup_skips_the_install(self):
+        # A porta morta depois do `pendente`, com o worktree no lugar: a retomada só limpa. A instalação já
+        # foi conferida, e uma falha passageira dela não deixa a limpeza pela metade.
+        rid, wt = self.clean_retrofit()
+
+        def cut(ctx, line):
+            raise KeyboardInterrupt
+
+        with mock.patch.object(rg, "_cleanup", cut):
+            with self.assertRaises(KeyboardInterrupt):
+                self.publish(rid, self.effects())
+        self.assertTrue(wt.is_dir())
+        fx = self.effects(install=(False, "falha passageira"))
+        with mock.patch.object(rg, "_processes_in", lambda worktree: []):
+            line, rc = self.publish(rid, fx)
+        self.assertEqual((rc, line["instalacao"], line["limpeza"]), (0, "ok", "ok"), line)
+        self.assertEqual(fx.calls, [])
+        self.assertFalse(wt.exists())
+
+    def test_rerun_after_a_partial_cleanup_does_not_hold_the_lote(self):
+        # O worktree saiu e o ramo não (uma trava da ref): a retomada não segura o lote publicado. Ela
+        # tenta o ramo de novo; com o mesmo motivo, não grava outra linha.
+        rid, wt = self.clean_retrofit()
+        with mock.patch.object(rg, "_drop_branch", lambda store, branch, commit, env: "ficou: trava da ref"), \
+                mock.patch.object(rg, "_processes_in", lambda worktree: []):
+            first, rc = self.publish(rid, self.effects())
+            self.assertEqual((rc, first["limpeza"]), (0, "ficou: trava da ref"), first)
+            self.assertFalse(wt.exists())
+            before = self.lines(rid)
+            again, rc = self.publish(rid, self.effects())
+            self.assertEqual((rc, again), (0, first))
+            self.assertEqual(self.lines(rid), before)
+        line, rc = self.publish(rid, self.effects())
+        self.assertEqual((rc, line["resultado"], line["limpeza"]), (0, "publicado", "ok"), line)
+        self.assertIsNone(self.branch_ref(rid))
+
+    def test_failed_final_write_keeps_the_verified_install(self):
+        # A linha final que não grava cai no handler: ele guarda a instalação conferida e o `pendente`, e a
+        # retomada termina a limpeza com rc 0, em vez de `update` (rc 4) para sempre.
+        rid, wt = self.clean_retrofit()
+        real, failed = rw_auto.append_registry, []
+
+        def flaky(ctx, line):
+            if line.get("limpeza") not in (None, rg.CLEANUP_PENDING) and not failed:
+                failed.append(line)
+                raise OSError("disco cheio")
+            return real(ctx, line)
+        with mock.patch.object(rw_auto, "append_registry", flaky), \
+                mock.patch.object(rg, "_processes_in", lambda worktree: []):
+            line, rc = self.publish(rid, self.effects())
+        self.assertTrue(failed)
+        self.assertEqual((rc, line["instalacao"], line["limpeza"]), (0, "ok", rg.CLEANUP_PENDING), line)
+        self.assertFalse(wt.exists())
+        fx = self.effects()
+        line, rc = self.publish(rid, fx)
+        self.assertEqual((rc, line["instalacao"], line["limpeza"]), (0, "ok", "ok"), line)
+        self.assertEqual(fx.calls, [])
+
+    def test_recovery_line_is_written_under_the_publish_lock(self):
+        # A linha da exceção vai ao registro antes de soltar o publish.lock: solta antes, outra porta podia
+        # terminar a instalação e a limpeza no meio, e a linha velha (`update`) cairia por cima do fim dela
+        # (CodeRabbit, PR #23).
+        # O registro tem trava própria pelos mesmos `_lock`/`_unlock`: só a do publish.lock conta aqui.
+        rid, wt = self.clean_retrofit()
+        real_append, real_lock, real_unlock = rw_auto.append_registry, rg.rw._lock, rg.rw._unlock
+        events, publish_locks = [], set()
+
+        def flaky(ctx, line):
+            if line.get("limpeza") == rg.CLEANUP_PENDING:
+                raise OSError("disco cheio")
+            events.append(f"linha {line['resultado']} {line['instalacao']}")
+            return real_append(ctx, line)
+
+        def lock(path, *a, **kw):
+            got = real_lock(path, *a, **kw)
+            if Path(path).name == rg.PUBLISH_LOCK:
+                publish_locks.add(id(got))
+            return got
+
+        def unlock(held):
+            if id(held) in publish_locks:
+                events.append("solta o publish.lock")
+            return real_unlock(held)
+        with mock.patch.object(rw_auto, "append_registry", flaky), mock.patch.object(rg.rw, "_lock", lock), \
+                mock.patch.object(rg.rw, "_unlock", unlock):
+            line, rc = self.publish(rid, self.effects())
+        self.assertEqual(len(publish_locks), 1)
+        self.assertEqual((rc, line["instalacao"], line["limpeza"]), (4, "update", None), line)
+        self.assertEqual(events[-2:], ["linha publicado update", "solta o publish.lock"])
+        self.assertTrue(wt.is_dir())
+
     # --- rodar de novo e as exceções -----------------------------------------------------------
 
     def test_rerun_after_push_redoes_only_the_install(self):
@@ -1549,7 +1895,7 @@ class PublishTest(GateHarness, HookHarness, unittest.TestCase):
                          line)
         self.assertNotIn("push", fx.calls)
         self.assertEqual(self.w.origin_main(), pushed)
-        self.assertEqual([x["instalacao"] for x in self.lines(rid)], ["pendente", "update", "ok"])
+        self.assertEqual([x["instalacao"] for x in self.lines(rid)], ["pendente", "update", "ok", "ok"])
 
     def test_crash_after_push_is_recovered_by_a_rerun(self):
         # Ruling T9-crash: pela C10, a exceção depois da primeira linha `publicado` é `publicado` com
@@ -1632,12 +1978,13 @@ class PublishTest(GateHarness, HookHarness, unittest.TestCase):
         rid, wt = self.clean_retrofit()
         self.w.git(self.w.other, "fetch", "-q", str(wt), "HEAD")
         self.w.git(self.w.other, "push", "-q", "origin", "FETCH_HEAD:main")
-        self.assertNotEqual(self.w.git(wt, "rev-parse", "origin/main"), self.head(wt))
+        head = self.head(wt)
+        self.assertNotEqual(self.w.git(wt, "rev-parse", "origin/main"), head)
         fx = self.effects()
         line, rc = self.publish(rid, fx)
-        self.assertEqual((rc, line["instalacao"], line["commit"]), (0, "ok", self.head(wt)), line)
+        self.assertEqual((rc, line["instalacao"], line["commit"]), (0, "ok", head), line)
         self.assertNotIn("push", fx.calls)
-        self.assertEqual([x["instalacao"] for x in self.lines(rid)], ["pendente", "ok"])
+        self.assertEqual([x["instalacao"] for x in self.lines(rid)], ["pendente", "ok", "ok"])
         self.assertIn("full:demo", self.state()["done"])
         self.assertIs(line["aprovado"], False)
 
@@ -1647,12 +1994,14 @@ class PublishTest(GateHarness, HookHarness, unittest.TestCase):
         rg._mark_approved(self.ctx(), wt, rw_store.git_env(home=self.w.home, nosystem=True), self.head(wt))
         self.w.git(self.w.other, "fetch", "-q", str(wt), "HEAD")
         self.w.git(self.w.other, "push", "-q", "origin", "FETCH_HEAD:main")
+        head = self.head(wt)
         fx = self.effects()
         line, rc = self.publish(rid, fx, lote)
-        self.assertEqual((rc, line["commit"]), (0, self.head(wt)), line)
+        self.assertEqual((rc, line["commit"]), (0, head), line)
         self.assertNotIn("push", fx.calls)
         self.assertIs(line["aprovado"], True)
-        self.assertEqual([x["aprovado"] for x in self.lines(rid, lote) if x["resultado"] == "publicado"], [True, True])
+        self.assertEqual([x["aprovado"] for x in self.lines(rid, lote) if x["resultado"] == "publicado"],
+                         [True, True, True])
 
     def test_publish_without_anonimato_is_held_by_its_guard(self):
         # I1 (a): sem o anonimato.json não há patch selado; a porta passa pelo `refuse`, que segura.

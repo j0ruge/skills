@@ -220,6 +220,24 @@ confirme o clone em uso e informe a publicação do `local/ci`.
 
 Todo `publish`, também o que a tabela manda rodar de novo, vai com `run_in_background: true`.
 
+**A limpeza do lote.** Com rc 0, a porta tira o worktree e o ramo do lote da loja, provando de novo
+na hora:
+- o worktree está no ramo do lote, com a ponta no commit publicado, e esse commit está no `origin/main`;
+- não há mudança fora do commit (`--untracked-files=all`, que a config do dono não cala), nem entrada do
+  índice com `assume-unchanged` ou `skip-worktree`, que esconde a mudança do status;
+- não há ignorado além de cache (`__pycache__/`, `.pytest_cache/`, `*.pyc`);
+- nenhum processo tem o diretório atual lá dentro (pelo `/proc`; sem ele, fica). O cwd que o kernel não
+  deixa ler fica de fora, como na `git-housekeeping`.
+
+O `git worktree remove` vai sem `--force`. O ramo sai por `update-ref -d` com o sha esperado, e só quando
+nenhum worktree o usa. A linha final leva `limpeza`: `ok`, ou `ficou: <por quê>`, e então o que não saiu
+fica para a `git-housekeeping`. O worktree pode já ter saído e só o ramo ter ficado: o motivo diz qual.
+
+Antes de mexer, a porta grava a linha com `limpeza: pendente`. Depois disso, um `publish` não reinstala:
+com `ok`, devolve a última linha; com `pendente` (uma porta que morreu no meio) ou `ficou`, tenta a
+limpeza de novo, e só grava linha se o motivo mudou. Com rc 4, o worktree fica: a retomada compara a
+cópia instalada com ele. O lote privado não passa por esta limpeza.
+
 | rc | O que houve | O que fazer |
 |---|---|---|
 | 0 | publicado, com a cópia instalada em dia (ou o plugin não está instalado) | a frase e o pedido de `/reload-plugins` |
@@ -332,8 +350,8 @@ despacho do executor fora do passo 4, descrito no fim dele.
 
 - Nunca faça push fora da porta. O único caminho até o `origin/main` é o `publish`.
 - Nunca escreva no checkout compartilhado da loja. Edição, commit e selo acontecem no worktree do lote.
-- Nunca apague um ramo ou um worktree, nem de um lote descartado. A limpeza é da `git-housekeeping`, com
-  o "sim" do dono.
+- Nunca apague um ramo ou um worktree, nem de um lote descartado. Só a porta tira os do lote que ela
+  publicou (seção 5, *A limpeza do lote*). O resto é da `git-housekeeping`, com o "sim" do dono.
 - Nunca grave nem corrija `veredito.json` ou `anonimato.json`: só o revisor os grava. A porta não sabe quem
   gravou esses arquivos, e um arquivo gravado pela sessão passaria por cima do revisor independente.
   A mesma regra vale para o `diff.json` privado.
