@@ -1740,7 +1740,9 @@ def publish(ctx, rid, lote, effects):
     6. `effects.refresh_install` e, com o plugin instalado, `effects.cache_matches`: uma segunda linha
        `publicado` com `instalacao` `ok`, `nao-instalado`, `update` ou `cache-difere`.
     7. Exceção antes da primeira linha `publicado`: linha `erro`, `interno`, com o tipo e a mensagem. Depois
-       dela, outra linha `publicado` com `instalacao: "update"` (C10): o commit já está no `origin/main`."""
+       dela, outra linha `publicado` com `instalacao: "update"` (C10): o commit já está no `origin/main`.
+       Essa linha se grava ainda com o publish.lock: solta antes, outra porta podia terminar a instalação e
+       a limpeza no meio, e a linha velha cairia por cima do fim dela."""
     done = {}
     try:
         path = ctx.data_dir / PUBLISH_LOCK
@@ -1751,18 +1753,25 @@ def publish(ctx, rid, lote, effects):
             return _error(ctx, rid, lote, "trava", _short(f"{path}: {exc}"))
         try:
             return _publish(ctx, rid, lote, effects, done)
+        except Exception as exc:  # noqa: BLE001 — D25: toda exceção vira linha
+            return _failed(ctx, rid, lote, done, exc)
         finally:
             rw._unlock(lock)
-    except Exception as exc:  # noqa: BLE001 — D25: toda exceção vira linha
-        detail = _short(f"{type(exc).__name__}: {exc}")
-        if "line" in done:
-            if done["line"].get("limpeza"):
-                # A limpeza começou depois da instalação conferida: a linha guarda o `instalacao` dela e o
-                # `limpeza`, e a próxima chamada termina a limpeza (o atalho do `_publish`).
-                return _record(ctx, dict(done["line"], detalhe=detail))
-            return _record(ctx, dict(done["line"], instalacao="clone-atras" if done["line"].get("repo")
-                                      else "update", detalhe=detail))
-        return _error(ctx, rid, lote, "interno", detail)
+    except Exception as exc:  # noqa: BLE001 — D25: a da trava, fora dela
+        return _failed(ctx, rid, lote, done, exc)
+
+
+def _failed(ctx, rid, lote, done, exc):
+    """A linha de uma exceção da porta (passo 7 do `publish`). Nunca levanta."""
+    detail = _short(f"{type(exc).__name__}: {exc}")
+    if "line" in done:
+        if done["line"].get("limpeza"):
+            # A limpeza começou depois da instalação conferida: a linha guarda o `instalacao` dela e o
+            # `limpeza`, e a próxima chamada termina a limpeza (o atalho do `_publish`).
+            return _record(ctx, dict(done["line"], detalhe=detail))
+        return _record(ctx, dict(done["line"], instalacao="clone-atras" if done["line"].get("repo")
+                                  else "update", detalhe=detail))
+    return _error(ctx, rid, lote, "interno", detail)
 
 
 def exit_code(line):

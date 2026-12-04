@@ -13,8 +13,10 @@
   O que não prova fica, e o campo novo `limpeza` da linha diz por quê.
 - Com rc 4, o worktree fica para a retomada. A porta grava `limpeza: pendente` antes de mexer. Daí em
   diante, um `publish` não reinstala e não segura o lote publicado: ele termina ou tenta de novo a
-  limpeza, e grava linha só quando o motivo muda.
-- 21 testes novos. Dos 19 mutantes das guardas, todos morreram. O sha esperado no `update-ref -d` fica como
+  limpeza, e grava linha só quando o motivo muda. A linha de uma exceção se grava ainda com o
+  `publish.lock`: solta antes, outra porta podia terminar a limpeza no meio, e a linha velha cairia por
+  cima.
+- 22 testes novos. Dos 20 mutantes das guardas, todos morreram. O sha esperado no `update-ref -d` fica como
   defesa contra a corrida com a conferência que vem antes; mutante dele não tem teste determinístico.
 
 ## [0.5.0] — 2026-11-28

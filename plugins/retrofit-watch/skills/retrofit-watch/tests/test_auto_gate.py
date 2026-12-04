@@ -1848,6 +1848,39 @@ class PublishTest(GateHarness, HookHarness, unittest.TestCase):
         self.assertEqual((rc, line["instalacao"], line["limpeza"]), (0, "ok", "ok"), line)
         self.assertEqual(fx.calls, [])
 
+    def test_recovery_line_is_written_under_the_publish_lock(self):
+        # A linha da exceção vai ao registro antes de soltar o publish.lock: solta antes, outra porta podia
+        # terminar a instalação e a limpeza no meio, e a linha velha (`update`) cairia por cima do fim dela
+        # (CodeRabbit, PR #23).
+        # O registro tem trava própria pelos mesmos `_lock`/`_unlock`: só a do publish.lock conta aqui.
+        rid, wt = self.clean_retrofit()
+        real_append, real_lock, real_unlock = rw_auto.append_registry, rg.rw._lock, rg.rw._unlock
+        events, publish_locks = [], set()
+
+        def flaky(ctx, line):
+            if line.get("limpeza") == rg.CLEANUP_PENDING:
+                raise OSError("disco cheio")
+            events.append(f"linha {line['resultado']} {line['instalacao']}")
+            return real_append(ctx, line)
+
+        def lock(path, *a, **kw):
+            got = real_lock(path, *a, **kw)
+            if Path(path).name == rg.PUBLISH_LOCK:
+                publish_locks.add(id(got))
+            return got
+
+        def unlock(held):
+            if id(held) in publish_locks:
+                events.append("solta o publish.lock")
+            return real_unlock(held)
+        with mock.patch.object(rw_auto, "append_registry", flaky), mock.patch.object(rg.rw, "_lock", lock), \
+                mock.patch.object(rg.rw, "_unlock", unlock):
+            line, rc = self.publish(rid, self.effects())
+        self.assertEqual(len(publish_locks), 1)
+        self.assertEqual((rc, line["instalacao"], line["limpeza"]), (4, "update", None), line)
+        self.assertEqual(events[-2:], ["linha publicado update", "solta o publish.lock"])
+        self.assertTrue(wt.is_dir())
+
     # --- rodar de novo e as exceções -----------------------------------------------------------
 
     def test_rerun_after_push_redoes_only_the_install(self):
