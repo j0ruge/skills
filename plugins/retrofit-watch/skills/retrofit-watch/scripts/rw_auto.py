@@ -755,7 +755,7 @@ def _line(session, rid, item, plugin, licoes, resultado, motivo, detalhe="", lot
     """Uma linha do registro sem o `ts`, com todas as chaves; as da porta ficam null."""
     return {"sessao": session, "id": rid, "lote": lote, "plugin": plugin, "item": item, "licoes": licoes,
             "resultado": resultado, "motivo": motivo, "detalhe": detalhe, "commit": None, "ramo": None,
-            "worktree": None, "versao": None, "aprovado": None, "instalacao": None}
+            "worktree": None, "versao": None, "aprovado": None, "instalacao": None, "limpeza": None}
 
 
 def _plan(ctx, rid):

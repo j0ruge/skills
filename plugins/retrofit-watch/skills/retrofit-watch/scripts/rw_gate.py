@@ -18,6 +18,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -82,6 +83,12 @@ INSTALLED = ("ok", "nao-instalado")
 CACHE_SKIP_DIRS = (".in_use", "__pycache__")
 CACHE_SKIP_SUFFIX = ".pyc"
 SHA_SHORT = 7
+# A limpeza do lote publicado: o `limpeza` da linha antes de mexer no worktree, e o que, entre os
+# ignorados dele, se recria sozinho e pode sair junto (o cache dos testes do executor).
+CLEANUP_PENDING = "pendente"
+CLEANUP_CACHE_DIRS = ("__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache")
+CLEANUP_CACHE_SUFFIX = (".pyc", ".pyo")
+CLEANUP_SHOWN = 5
 
 
 def _lote_kind(lote):
@@ -1411,6 +1418,126 @@ def _approved_marker(worktree, env):
     return [v.strip() for v in out.splitlines() if v.strip()] == [APPROVED]
 
 
+def _cache_only(path):
+    """O ignorado se recria sozinho: um cache de teste ou de bytecode, e não um arquivo só dali."""
+    parts = path.rstrip("/").split("/")
+    return any(p in CLEANUP_CACHE_DIRS for p in parts) or path.endswith(CLEANUP_CACHE_SUFFIX)
+
+
+def _status_paths(worktree, env, *extra):
+    """Os (XY, caminho) do `git status --porcelain -z` do worktree, com os flags explícitos: a config do
+    dono (`status.showUntrackedFiles=no`) não esconde o arquivo novo que o `worktree remove` apagaria."""
+    rc, out = rw_store.run(["git", "-C", str(worktree), "status", "--porcelain", "-z",
+                            "--untracked-files=all", *extra], env=env, stderr=subprocess.DEVNULL)
+    if rc != 0:
+        raise rw_store.StoreError(f"git status saiu {rc} no worktree {worktree}")
+    tokens, found = out.split("\0"), []
+    i = 0
+    while i < len(tokens):
+        entry = tokens[i]
+        i += 1
+        if len(entry) < 4:
+            continue
+        found.append((entry[:2], entry[3:]))
+        if "R" in entry[:2] or "C" in entry[:2]:
+            i += 1  # o caminho de origem do rename ou da cópia vem no token seguinte
+    return found
+
+
+def _processes_in(worktree):
+    """Os PIDs cujo diretório atual está dentro do worktree, pelo /proc; None sem /proc (macOS): aí não
+    se sabe se uma sessão está lá dentro. Não vê a sessão que só entrou pelo shell nem um processo do
+    lado Windows, como a `git-housekeeping`."""
+    proc = Path("/proc")
+    if not (proc / "self" / "cwd").exists():
+        return None
+    root = os.path.realpath(worktree)
+    found = []
+    for entry in proc.iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            cwd = os.readlink(entry / "cwd")
+        except OSError:
+            continue
+        if cwd == root or cwd.startswith(root + os.sep):
+            found.append(entry.name)
+    return sorted(found, key=int)
+
+
+def _shown(items):
+    return ", ".join(items[:CLEANUP_SHOWN]) + (f" e mais {len(items) - CLEANUP_SHOWN}"
+                                              if len(items) > CLEANUP_SHOWN else "")
+
+
+def _worktree_keeps(worktree, branch, commit, env):
+    """Por que o worktree do lote publicado fica, ou "" quando nada dele existe só ali: no ramo do lote,
+    com a ponta no commit publicado e esse commit no `origin/main`, sem mudança fora do commit, sem
+    ignorado que não seja cache e sem processo com o diretório atual lá dentro."""
+    rc, current = rw_store.run(["git", "-C", str(worktree), "branch", "--show-current"], env=env)
+    if rc != 0 or current.strip() != branch:
+        return f"o worktree não está no ramo do lote ({current.strip() or 'HEAD solto'})"
+    rc, head = rw_store.run(["git", "-C", str(worktree), "rev-parse", "HEAD"], env=env)
+    if rc != 0 or head.strip() != commit:
+        return f"a ponta andou depois da publicação: {head.strip()[:SHA_SHORT]}"
+    rc, _ = rw_store.run(["git", "-C", str(worktree), "merge-base", "--is-ancestor", commit, rw_store.BASE_REF],
+                         env=env)
+    if rc != 0:
+        return f"o commit {commit[:SHA_SHORT]} não está no {rw_store.BASE_REF}"
+    changed = [p for _, p in _status_paths(worktree, env)]
+    if changed:
+        return "mudança fora do commit: " + _shown(changed)
+    kept = [p for xy, p in _status_paths(worktree, env, "--ignored=matching") if xy == "!!" and not _cache_only(p)]
+    if kept:
+        return "ignorado sem outra cópia: " + _shown(kept)
+    pids = _processes_in(worktree)
+    if pids is None:
+        return "processos no worktree não conferidos (sem /proc)"
+    if pids:
+        return "processo com o diretório atual no worktree: " + _shown([f"pid {p}" for p in pids])
+    return ""
+
+
+def _drop_branch(store, branch, commit, env):
+    """Apaga o ramo do lote só se ele ainda aponta o commit publicado, e esse commit está no
+    `origin/main` (o `update-ref -d` confere o sha na hora). O ramo que já saiu é "ok"."""
+    ref = f"refs/heads/{branch}"
+    rc, current = rw_store.run(["git", "-C", str(store), "rev-parse", "--verify", "-q", ref], env=env)
+    if rc != 0:
+        return "ok"
+    if current.strip() != commit:
+        return f"ficou: o ramo {branch} aponta outro commit ({current.strip()[:SHA_SHORT]})"
+    rc, _ = rw_store.run(["git", "-C", str(store), "merge-base", "--is-ancestor", commit, rw_store.BASE_REF],
+                         env=env)
+    if rc != 0:
+        return f"ficou: o commit {commit[:SHA_SHORT]} não está no {rw_store.BASE_REF} do clone"
+    rc, out = rw_store.run(["git", "-C", str(store), "update-ref", "-d", ref, commit], env=env)
+    if rc != 0:
+        return _short(f"ficou: git update-ref -d {ref} saiu {rc}: {out.strip()}")
+    return "ok"
+
+
+def _cleanup(ctx, line):
+    """Tira o worktree e o ramo do lote publicado e devolve o `limpeza` da linha: "ok" ou "ficou: <por
+    quê>". Prova tudo de novo agora (`_worktree_keeps`, `_drop_branch`); na dúvida, fica, e a limpeza é da
+    `git-housekeeping`. O `git worktree remove` vai sem `--force`: ele recusa a árvore suja. Nunca
+    levanta: a linha `publicado` já está gravada, e uma exceção aqui viraria `instalacao: update`."""
+    try:
+        worktree, branch, commit = Path(line["worktree"]), line["ramo"], line["commit"]
+        store = rw_store.store_clone(ctx)
+        env = rw_store.git_env(home=ctx.home, nosystem=True)
+        if worktree.is_dir():
+            why = _worktree_keeps(worktree, branch, commit, env)
+            if why:
+                return _short(f"ficou: {why}")
+            rc, out = rw_store.run(["git", "-C", str(store), "worktree", "remove", str(worktree)], env=env)
+            if rc != 0:
+                return _short(f"ficou: git worktree remove saiu {rc}: {out.strip()}")
+        return _drop_branch(store, branch, commit, env)
+    except Exception as exc:  # noqa: BLE001 — a limpeza nunca derruba a porta
+        return _short(f"ficou: {type(exc).__name__}: {exc}")
+
+
 def _recover_private(p, receipt):
     """Se o push não retornou, só recupera o recibo se o SHA ensaiado chegou à origem."""
     if not receipt.exists() or _g_place(p):
@@ -1500,6 +1627,15 @@ def _publish(ctx, rid, lote, effects, done):
     env = rw_store.git_env(home=ctx.home, nosystem=True)
     if retrofit.get("repo"):
         return _publish_private(ctx, rid, lote, effects, done)
+    if not worktree.is_dir():
+        # O lote publicado cujo worktree a limpeza já tirou: a linha final, ou o fim da limpeza que uma
+        # porta morta deixou em `pendente` (o ramo). Sem isso, a guarda do lugar o seguraria.
+        last = rw_auto.last_lines(rw_auto.read_registry(ctx)).get(f"{rid}/{lote}")
+        if last and last.get("resultado") == "publicado" and last.get("limpeza") == "ok":
+            return last
+        if last and last.get("resultado") == "publicado" and last.get("limpeza") == CLEANUP_PENDING:
+            done["line"] = last
+            return rw_auto.append_registry(ctx, dict(last, limpeza=_cleanup(ctx, last)))
     if worktree.is_dir():
         # 2. Uma falha deste fetch não se registra aqui: a guarda 3 busca de novo e a grava como `fetch`.
         rw_store.run(["git", "-C", worktree, "fetch", "origin"], env=rw_store.remote_env(ctx, worktree))
@@ -1545,7 +1681,14 @@ def _publish(ctx, rid, lote, effects, done):
     else:
         same, detail = effects.cache_matches(ctx, worktree, plugin, line["versao"])
         instalacao = "ok" if same else "cache-difere"
-    return rw_auto.append_registry(ctx, dict(line, instalacao=instalacao, detalhe=_short(detail)))
+    final = dict(line, instalacao=instalacao, detalhe=_short(detail), limpeza=None)
+    if instalacao not in INSTALLED:
+        # O rc 4 retoma pelo worktree (o `cache_matches` lê dele): ele fica até a instalação em dia.
+        return rw_auto.append_registry(ctx, final)
+    # A intenção antes do efeito: uma porta morta no meio da limpeza deixa `pendente`, e a próxima
+    # chamada a termina (o início do `_publish`).
+    done["line"] = rw_auto.append_registry(ctx, dict(final, limpeza=CLEANUP_PENDING))
+    return rw_auto.append_registry(ctx, dict(done["line"], limpeza=_cleanup(ctx, done["line"])))
 
 
 def publish(ctx, rid, lote, effects):

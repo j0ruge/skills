@@ -1,5 +1,21 @@
 # Changelog — retrofit-watch
 
+## [0.6.0] — 2026-12-04
+
+- A porta tira o worktree e o ramo do lote da loja depois de publicá-lo com rc 0. Antes, cada lote
+  publicado deixava os dois para trás, e eles só saíam pela `git-housekeeping`, com o "sim" do dono. Em
+  2026-12-04, os dois lotes publicados numa sessão (`codereview` 2.30.3 e `git-housekeeping` 0.10.2)
+  ficaram assim até uma limpeza à parte.
+- Antes de remover, a porta prova de novo, na hora:
+  - o worktree está no ramo do lote, com a ponta no commit publicado e esse commit no `origin/main`;
+  - não há mudança fora do commit, nem ignorado além de cache;
+  - nenhum processo tem o diretório atual lá dentro.
+  O que não prova fica, e o campo novo `limpeza` da linha diz por quê.
+- Com rc 4, o worktree fica para a retomada. A porta grava `limpeza: pendente` antes de mexer, e um
+  `publish` depois de uma porta morta no meio termina a limpeza, sem segurar o lote publicado.
+- 13 testes novos. Os mutantes das guardas morreram, menos o do sha no `update-ref -d`: ele só faz
+  diferença numa corrida contra a conferência que vem antes.
+
 ## [0.5.0] — 2026-11-28
 
 - Repos explicitamente listados em `lean_auto` passam a preparar cada lote num worktree

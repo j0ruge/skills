@@ -5,7 +5,7 @@ license: MIT
 compatibility: Claude Code 2.1.163+ (Stop additionalContext); testado na 2.1.283 em 2026-09-30. Hook em Python 3, só biblioteca padrão, e git no PATH.
 metadata:
   author: JorUge
-  version: "0.5.0"
+  version: "0.6.0"
 ---
 
 # retrofit-watch
@@ -110,6 +110,8 @@ despachos do revisor e do executor, os verbos do script, a tabela de motivos e o
 Em resumo: você grava as lições; o revisor (`retrofit-watch:retrofit-reviewer`) as confere sem o
 contexto da sessão; a triagem separa os lotes; um executor por lote roda o `/retrofit-skill` no modo
 `--auto`, num worktree próprio; o revisor confere o diff; e a porta (`publish`) publica ou segura.
+Publicado com a cópia instalada em dia (rc 0), o lote da loja perde o worktree e o ramo, quando nada
+deles existe só ali; o campo `limpeza` da linha diz `ok` ou por que ficaram.
 Ninguém dá push fora da porta no fluxo autônomo. Para skills locais rastreadas de repos em
 `lean_auto`, o worktree sai do clone dedicado. O pre-push roda em ensaio até a janela v2
 permitir publicação sozinha, ou até o dono aprovar o patch ensaiado.
@@ -218,7 +220,7 @@ O estado fica em `${CLAUDE_PLUGIN_DATA}/sessions/<session_id>.json` e é apagado
 | `references/modo-autonomo.md` | no pedido autônomo e no verbo `segurados`: o fluxo, os formatos e os motivos |
 | `scripts/rw_auto.py` | o modo autônomo: o pedido do hook, a triagem, o registro, os verbos e o aviso de startup |
 | `scripts/rw_store.py` | a colheita (`harvest`), o worktree do lote (`prepare`), o selo (`seal`) e o critério da v2 |
-| `scripts/rw_gate.py` | a porta de publicação (`publish`): as guardas, o push e a instalação |
+| `scripts/rw_gate.py` | a porta de publicação (`publish`): as guardas, o push, a instalação e a limpeza do lote |
 | `agents/retrofit-reviewer.md`, na raiz do plugin | o revisor independente, nas duas passadas |
 | `tests/test_retrofit_watch.py` | os testes: classificação, gatilho, kit e fila (`python3 tests/test_retrofit_watch.py`) |
 | `tests/test_auto_*.py`, `tests/fixture_store.py` | os testes do modo autônomo; a loja fixture tem um `origin` `--bare` e um clone, num diretório temporário |

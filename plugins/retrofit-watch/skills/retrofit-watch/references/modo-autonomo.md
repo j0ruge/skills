@@ -220,6 +220,20 @@ confirme o clone em uso e informe a publicação do `local/ci`.
 
 Todo `publish`, também o que a tabela manda rodar de novo, vai com `run_in_background: true`.
 
+**A limpeza do lote.** Com rc 0, a porta tira o worktree e o ramo do lote da loja, provando de novo
+na hora:
+- o worktree está no ramo do lote, com a ponta no commit publicado, e esse commit está no `origin/main`;
+- não há mudança fora do commit (`--untracked-files=all`, que a config do dono não cala);
+- não há ignorado além de cache (`__pycache__/`, `.pytest_cache/`, `*.pyc`);
+- nenhum processo tem o diretório atual lá dentro (pelo `/proc`; sem ele, fica).
+
+O `git worktree remove` vai sem `--force`, e o ramo sai por `update-ref -d` com o sha esperado. A linha
+final leva `limpeza`: `ok`, ou `ficou: <por quê>`, e então o worktree e o ramo ficam para a
+`git-housekeeping`. Antes de mexer, a porta grava a linha com `limpeza: pendente`. Um `publish` depois
+de uma porta que morreu no meio termina o que faltou. Um `publish` sobre o lote já limpo devolve a última
+linha, sem gravar nada. Com rc 4, o worktree fica: a retomada compara a cópia instalada com ele. O lote
+privado não passa por esta limpeza.
+
 | rc | O que houve | O que fazer |
 |---|---|---|
 | 0 | publicado, com a cópia instalada em dia (ou o plugin não está instalado) | a frase e o pedido de `/reload-plugins` |
@@ -332,8 +346,8 @@ despacho do executor fora do passo 4, descrito no fim dele.
 
 - Nunca faça push fora da porta. O único caminho até o `origin/main` é o `publish`.
 - Nunca escreva no checkout compartilhado da loja. Edição, commit e selo acontecem no worktree do lote.
-- Nunca apague um ramo ou um worktree, nem de um lote descartado. A limpeza é da `git-housekeeping`, com
-  o "sim" do dono.
+- Nunca apague um ramo ou um worktree, nem de um lote descartado. Só a porta tira os do lote que ela
+  publicou (seção 5, *A limpeza do lote*). O resto é da `git-housekeeping`, com o "sim" do dono.
 - Nunca grave nem corrija `veredito.json` ou `anonimato.json`: só o revisor os grava. A porta não sabe quem
   gravou esses arquivos, e um arquivo gravado pela sessão passaria por cima do revisor independente.
   A mesma regra vale para o `diff.json` privado.

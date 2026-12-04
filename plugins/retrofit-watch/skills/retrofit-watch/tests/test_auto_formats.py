@@ -65,7 +65,8 @@ def line(rid, item, resultado, motivo, plugin="alfa", detalhe="", licoes=(1,)):
     lote = None if "#" in item else item.split("/", 1)[1]
     return {"ts": 1, "sessao": "s1", "id": rid, "lote": lote, "plugin": plugin, "item": item,
             "licoes": list(licoes), "resultado": resultado, "motivo": motivo, "detalhe": detalhe,
-            "commit": None, "ramo": None, "worktree": None, "versao": None, "aprovado": None, "instalacao": None}
+            "commit": None, "ramo": None, "worktree": None, "versao": None, "aprovado": None, "instalacao": None,
+            "limpeza": None}
 
 
 class Base(unittest.TestCase):
