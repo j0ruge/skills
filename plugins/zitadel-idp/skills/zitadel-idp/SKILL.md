@@ -1,7 +1,7 @@
 ---
 name: zitadel-idp
 metadata:
-  version: 0.27.0
+  version: 0.27.1
 description: "Self-hosted Zitadel v4 OIDC field guide — a numbered quirk catalogue, working docker-compose and an idempotent TypeScript bootstrap. High-friction traps: FirstInstance env placement, JWT/JWKS over self-signed HTTPS, `--tlsMode external` and the console's mixed-content `Failed to fetch`, v2.66→v4, API v1→v2, silent-renew, 401 storms, UI language from the `locale` claim. Triggers — zitadel, oidc self-hosted, JWKS, masterkey, v2.66→v4, tlsMode external, pre-cutover check, locale claim."
 ---
 
@@ -73,7 +73,7 @@ These bite first-time Zitadel integrators consistently. One line per quirk; the 
 11. Access tokens carry no profile claims (`name`, `email`, org id); fall back to `sub`.
 12. JWKS over self-signed HTTPS needs `NODE_EXTRA_CA_CERTS`; otherwise 100% of requests 401.
 13. A Zitadel volume reset regenerates `projectId` and `clientId`; re-derive them from `bootstrap.json` on every boot.
-14. `PUT …/oidc_config` with an unchanged body returns `400 COMMAND-1m88i "No changes"`; treat it as a no-op.
+14. `PUT …/oidc_config` replaces the whole config: a field the body omits (`loginVersion`) resets with `200`, so PUT the full `oidcConfig` from the GET and re-read; an unchanged body returns `400 COMMAND-1m88i "No changes"`, a no-op.
 15. Behind a TLS-terminating proxy you need three settings: `ZITADEL_EXTERNALSECURE=true`, `ZITADEL_TLS_ENABLED=false` and `--tlsMode external`.
 16. PKCE needs `crypto.subtle`, which only secure contexts expose; over HTTP on a LAN IP or `.sslip.io`, "Entrar" silently does nothing.
 17. F5 with `InMemoryWebStorage` needs a boot-time `signinSilent`, guarded against re-mounting inside the `/silent-renew` iframe.

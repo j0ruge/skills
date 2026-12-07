@@ -138,12 +138,20 @@ Belt-and-braces: also set `loginVersion: {loginV1: {}}` on the OIDC app payload 
 
 **Fix (now)**:
 
+The PUT **replaces the whole OIDC config** (Quirk 14): a field the body omits resets to its default with `200`, and `loginVersion` is the one that bites (the app falls off Login UI v1). Send the GET's full `oidcConfig` with only the URIs changed, then re-read:
+
 ```bash
 PAT=$(cat <volume>/admin.pat); ORG=...; PROJECT=...; APP=...
-curl -sS -X PUT http://<external-domain>/management/v1/projects/$PROJECT/apps/$APP/oidc_config \
-  -H "Authorization: Bearer $PAT" -H "x-zitadel-orgid: $ORG" -H 'Content-Type: application/json' \
-  -d '{"redirectUris":["http://localhost:5173/auth/callback","http://localhost:5173/silent-renew"], ...rest}'
+APPS=http://<external-domain>/management/v1/projects/$PROJECT/apps/$APP
+H=(-H "Authorization: Bearer $PAT" -H "x-zitadel-orgid: $ORG")
+curl -sS "${H[@]}" "$APPS" | jq '.app.oidcConfig' > before.json
+jq '.redirectUris = ["http://localhost:5173/auth/callback","http://localhost:5173/silent-renew"]' before.json > body.json
+curl -sS -X PUT "${H[@]}" -H 'Content-Type: application/json' "$APPS/oidc_config" -d @body.json
+curl -sS "${H[@]}" "$APPS" | jq '.app.oidcConfig' > after.json
+diff before.json after.json   # only redirectUris (and the derived allowedOrigins) may differ
 ```
+
+Do not build the body from a hand-picked field list: the GET's read-only fields (`clientId`, `noneCompliant`, …) are accepted in the PUT, while any updatable field you leave out is reset.
 
 **Fix (forever)**: include `/silent-renew` in the `REDIRECT_URIS` constant of your bootstrap script so a fresh re-bootstrap doesn't lose it. See `assets/bootstrap-zitadel.ts`.
 
@@ -173,13 +181,14 @@ The user does not return to the SPA — they're stranded on the IdP error screen
 
 ```bash
 PAT=$(cat <volume>/admin.pat); ORG=...; PROJECT=...; APP=...
-# Get current config first so you don't blow away other fields
-curl -sS -H "Authorization: Bearer $PAT" -H "x-zitadel-orgid: $ORG" \
-  http://<external-domain>/management/v1/projects/$PROJECT/apps/$APP > /tmp/app.json
-# Then PUT the merged config including postLogoutRedirectUris
-curl -sS -X PUT http://<external-domain>/management/v1/projects/$PROJECT/apps/$APP/oidc_config \
-  -H "Authorization: Bearer $PAT" -H "x-zitadel-orgid: $ORG" -H 'Content-Type: application/json' \
-  -d '{"redirectUris":["http://localhost:5173/auth/callback","http://localhost:5173/silent-renew"],"postLogoutRedirectUris":["http://localhost:5173/login","http://localhost:5173/"], ...rest}'
+# The PUT replaces the whole config (Quirk 14): start from the GET's full oidcConfig
+APPS=http://<external-domain>/management/v1/projects/$PROJECT/apps/$APP
+H=(-H "Authorization: Bearer $PAT" -H "x-zitadel-orgid: $ORG")
+curl -sS "${H[@]}" "$APPS" | jq '.app.oidcConfig' > before.json
+jq '.postLogoutRedirectUris = ["http://localhost:5173/login","http://localhost:5173/"]' before.json > body.json
+curl -sS -X PUT "${H[@]}" -H 'Content-Type: application/json' "$APPS/oidc_config" -d @body.json
+curl -sS "${H[@]}" "$APPS" | jq '.app.oidcConfig' > after.json
+diff before.json after.json   # only postLogoutRedirectUris may differ; a lost loginVersion shows here
 ```
 
 Register **both** the page-specific URI (`/login`) and the bare root (`/`) — costs nothing and covers any future consumer that defaults to root.

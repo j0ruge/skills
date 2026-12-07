@@ -1,5 +1,18 @@
 # Changelog — zitadel-idp
 
+## [0.27.1] — 2026-12-07
+
+### Fixed
+
+- **`PUT …/oidc_config` substitui a configuração inteira** (Quirk 14 no `SKILL.md` e em `quirks.md`, as duas receitas
+  de `troubleshooting.md` e a nota do silent-renew em `api-cheatsheet.md`). **O quê**: a linha do Quirk 14 só falava do
+  `COMMAND-1m88i`; agora diz que o PUT não é atualização parcial. As receitas trocam o `...rest` e a lista de campos
+  pela sequência GET → mudar só as URIs dentro do `oidcConfig` inteiro → PUT → reler e comparar. **Por quê**: ao
+  acrescentar um redirect com o corpo montado de uma lista de campos escolhida à mão, o PUT respondeu `200` e a
+  releitura mostrou o `loginVersion: {loginV1: {}}` apagado, o que tira o app do Login UI v1. Reproduzido numa
+  instância descartável v4.15.0: o PUT com o `oidcConfig` inteiro do GET, campos só de leitura incluídos, preservou o
+  campo. Sintoma que teria evitado: o app que sai do Login UI v1 sem erro nenhum, depois de uma troca de redirect.
+
 ## [0.27.0] — 2026-11-25
 
 ### Added
