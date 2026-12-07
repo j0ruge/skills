@@ -6,10 +6,11 @@ import json
 import os
 from pathlib import Path
 import shutil
-import select
+import queue
 import subprocess
 import tarfile
 import tempfile
+import threading
 import time
 import unittest
 from unittest import mock
@@ -108,7 +109,19 @@ class DistributionTests(unittest.TestCase):
 
     def discovered_skills(self):
         process = subprocess.Popen(self.sandbox('app-server', '--stdio'), stdin=subprocess.PIPE,
-                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0)
+                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        lines = queue.Queue()
+
+        def read_responses():
+            try:
+                with process.stdout:
+                    for line in process.stdout:
+                        lines.put(line)
+            finally:
+                lines.put(None)
+
+        reader = threading.Thread(target=read_responses, daemon=True)
+        reader.start()
         try:
             for message in [dict(id=1, method='initialize',
                                  params=dict(clientInfo=dict(name='distribution-test', version='1'))),
@@ -116,28 +129,30 @@ class DistributionTests(unittest.TestCase):
                             dict(id=2, method='skills/list', params=dict(cwds=['/tmp/work'], forceReload=True))]:
                 process.stdin.write((json.dumps(message)+'\n').encode('utf-8'))
                 process.stdin.flush()
-            pending = b''
             deadline = time.monotonic() + 10
             while (remaining := deadline - time.monotonic()) > 0:
-                if not select.select([process.stdout], [], [], remaining)[0]:
+                try:
+                    line = lines.get(timeout=remaining)
+                except queue.Empty:
                     break
-                chunk = os.read(process.stdout.fileno(), 65536)
-                if not chunk:
+                if line is None:
                     break
-                pending += chunk
-                while b'\n' in pending:
-                    line, pending = pending.split(b'\n', 1)
-                    message = json.loads(line)
-                    if message.get('id') == 2:
-                        rows = message['result']['data']
-                        self.assertFalse(any(row['errors'] for row in rows), rows)
-                        return sorted(s['name'] for row in rows for s in row['skills'] if s.get('pluginId'))
+                message = json.loads(line)
+                if message.get('id') == 2:
+                    rows = message['result']['data']
+                    self.assertFalse(any(row['errors'] for row in rows), rows)
+                    return sorted(s['name'] for row in rows for s in row['skills'] if s.get('pluginId'))
             self.fail('skills/list não respondeu')
         finally:
-            process.terminate()
-            process.wait(timeout=10)
+            if process.poll() is None:
+                process.terminate()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
             process.stdin.close()
-            process.stdout.close()
+            reader.join(timeout=2)
 
     def test_candidate_exact_catalog_individual_install_and_payloads(self):
         self.candidate(self.fixture)

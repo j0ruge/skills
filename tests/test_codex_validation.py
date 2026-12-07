@@ -75,8 +75,16 @@ class HookTests(unittest.TestCase):
                               text=True, check=True)
 
     def hook(self):
-        return subprocess.run(['bash', str(ROOT / 'scripts/pre-commit')], cwd=self.root,
-                              capture_output=True, text=True)
+        bash = 'bash'
+        env = os.environ.copy()
+        if os.name == 'nt':
+            # O bash.exe do System32 abre a WSL. Use a instalação que executa os hooks do Git.
+            shell = Path(self.git('var', 'GIT_SHELL_PATH').stdout.strip())
+            bash = str(shell.with_name('bash.exe'))
+            # Uma chamada direta ao Bash não inclui os utilitários do Git no PATH.
+            env['PATH'] += os.pathsep + str(shell.parent)
+        return subprocess.run([bash, str(ROOT / 'scripts/pre-commit')], cwd=self.root,
+                              env=env, capture_output=True, text=True)
 
     def test_triggers_for_every_distribution_input(self):
         for name in ['scripts/codex-marketplace.py', 'scripts/validate-versions.py',

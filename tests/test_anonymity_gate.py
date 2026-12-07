@@ -415,7 +415,8 @@ class LinhaDeComando(Base):
     def test_publico_add_recusa_nome_privado(self):
         pasta = self.copia(com_lista=True)
         publicos = pasta / 'public-names.txt'
-        publicos.write_text(ag.CABECALHO_PUBLICOS + 'j0ruge\n', encoding='utf-8')
+        # A lista versionada e o gravador usam LF em todos os sistemas.
+        publicos.write_text(ag.CABECALHO_PUBLICOS + 'j0ruge\n', encoding='utf-8', newline='\n')
         antes = publicos.read_bytes()
         r = self.rodar('--publico-add', NOME.upper(), script=pasta / 'anonymity-gate.py')
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
