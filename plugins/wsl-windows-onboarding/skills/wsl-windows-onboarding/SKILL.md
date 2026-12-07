@@ -1,7 +1,7 @@
 ---
 name: wsl-windows-onboarding
 metadata:
-  version: 0.4.3
+  version: 0.5.0
 description: "End-to-end onboarding of a Windows machine to WSL2 — enable WSL, install rtk, migrate dev projects off C:\\ into the Linux filesystem with rsync that keeps .git/.env and validates before deleting. Knows the traps from a real migration: rtk missing from PATH, /mnt/c slowness, the whole git tree reading as modified (CRLF/filemode). Triggers — migrate projects to WSL, set up WSL for development, install rtk on Windows, slow WSL builds, resume an interrupted migration."
 ---
 
@@ -35,6 +35,8 @@ Each one, skipped, fails silently or irreversibly:
 - **Confirm before destructive or outward steps.** Deleting the source, pushing, overwriting an existing target — confirm with the user first.
 
 ## Phase 1 — Diagnose / prepare WSL
+
+If a distro accepts commands but its terminal repeatedly exits, read [the terminal exit diagnostic](references/terminal-exits-after-oom.md) to check the journal, confirm an OOM-related shutdown and verify the same shell survives after recovery.
 
 Run `scripts/wsl-diagnose.sh` (read-only — it mutates nothing) or the manual checks in `references/wsl-setup.md`. The goal is to learn, before doing anything: is WSL2 installed, which distro is the real working distro, is there enough disk, are `git`/`curl`/`rsync` present.
 

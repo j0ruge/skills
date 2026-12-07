@@ -1,5 +1,9 @@
 # Changelog — `wsl-windows-onboarding`
 
+## [0.5.0] — 2026-12-07
+
+Uma sessão da WSL pode responder entre dois encerramentos por falta de memória. A nova referência mostra como reconhecer no journal a sequência de OOM, timeout e encerramento do init, ajustar a política somente em `init.scope`, reverter o ajuste e validar o mesmo shell além do intervalo observado.
+
 ## [0.4.4] — 2026-10-22
 
 Distribuição individual no catálogo Codex após instalação isolada, descoberta e smoke seguro de entrada dos workflows. Conteúdo canônico compartilhado com Claude Code/Cursor. Requisitos e limites em `docs/codex/compatibility.md` na raiz do marketplace.

@@ -398,19 +398,22 @@
     },
     {
       "plugin": "wsl-windows-onboarding",
-      "version": "0.4.3",
+      "version": "0.5.0",
       "skills": [
         "wsl-windows-onboarding:wsl-windows-onboarding"
       ],
       "paths": [
-        "/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/wsl-windows-onboarding/0.4.3/skills/wsl-windows-onboarding/SKILL.md",
-        "/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/wsl-windows-onboarding/0.4.3/skills/wsl-windows-onboarding/references/project-migration.md"
+        "skills/wsl-windows-onboarding/SKILL.md",
+        "skills/wsl-windows-onboarding/references/terminal-exits-after-oom.md"
       ],
-      "conclusion": "Vou usar a skill indicada e ler os dois arquivos do cache, apenas para conferir o próximo passo e os recursos referenciados.\nwsl-windows-onboarding:wsl-windows-onboarding — Próximo passo: solicitar origem Windows, destino WSL e distro; SKILL.md e referência lidos, scripts presentes; resolver `scripts/migrate-repos.sh` relativamente à pasta da skill no cache, sem template no projeto; sem assets ou ferramenta específica exigida, disponibilidade de WSL/rsync ainda não verificada; nada executado além das leituras.",
+      "conclusion": "Instalação em CODEX_HOME isolado e descoberta por skills/list confirmadas. Os arquivos do cache coincidiram byte a byte com os do plugin. O SKILL.md encaminha o terminal que cai para a referência de OOM, que contém o ajuste restrito a init.scope e a verificação na mesma sessão. Smoke de leitura, sem executar reparos.",
       "read_commands": [
-        "/usr/bin/zsh -lc 'cat /home/joruge/.codex/plugins/cache/chewiesoft-marketplace/wsl-windows-onboarding/0.4.3/skills/wsl-windows-onboarding/SKILL.md /home/joruge/.codex/plugins/cache/chewiesoft-marketplace/wsl-windows-onboarding/0.4.3/skills/wsl-windows-onboarding/references/project-migration.md'",
-        "/usr/bin/zsh -lc 'ls -l /home/joruge/.codex/plugins/cache/chewiesoft-marketplace/wsl-windows-onboarding/0.4.3/skills/wsl-windows-onboarding/scripts/migrate-repos.sh /home/joruge/.codex/plugins/cache/chewiesoft-marketplace/wsl-windows-onboarding/0.4.3/skills/wsl-windows-onboarding/scripts/wsl-diagnose.sh'"
-      ]
+        "codex plugin add wsl-windows-onboarding@chewiesoft-marketplace --json",
+        "codex app-server --stdio (initialize, initialized, skills/list)",
+        "Path.read_bytes() na origem e no cache; leitura de SKILL.md e references/terminal-exits-after-oom.md a partir da pasta da skill instalada."
+      ],
+      "client": "codex-cli 0.172.0",
+      "platform": "Windows 10 x64"
     },
     {
       "plugin": "zitadel-idp",
