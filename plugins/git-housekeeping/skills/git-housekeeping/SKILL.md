@@ -2,7 +2,7 @@
 name: git-housekeeping
 description: "Safely deletes merged git branches (local and remote) and their worktrees, and clears session scratch folders (old handoffs, temp dirs). A read-only scan proves each merge and each folder's other copy; only the approved plan runs, with sha leases, a quarantine and confirmations. Triggers — merged branches, branch cleanup, stale worktrees, git housekeeping, prune branches, old handoffs, scratch folders."
 metadata:
-  version: 0.10.2
+  version: 0.11.0
 ---
 
 # git-housekeeping
@@ -33,6 +33,14 @@ foram medidos no git 2.43.0 em 2026-10-20, num repo descartável.
   `origin/main` antes do push deixa no reflog os commits de antes, fora da default: eles provam por
   patch-id (`git cherry <default> <sha>` só com `-`, evidência `reflog+patch-id`). O amend que mudou o
   conteúdo dá `+` e não se prova (medido em 2026-12-04, em 5 branches rebaseadas ou emendadas antes do push: 2 provaram assim).
+- A branch local sem upstream cujos commits entraram na default por cherry-pick tem a ponta fora da
+  default, e saía em `FICA` como `trabalho só local`. O mesmo `git cherry <default> <ponta>` só com
+  `-` a tira com a evidência `patch-id`. Medido em 2026-12-16: uma branch assim foi apagada à mão,
+  sem a reconferência do apply.
+- No WSL, o git do Linux não resolve o caminho `J:/...` que o git do Windows grava no worktree de
+  um repo em `/mnt/<letra>`, e lista o worktree como `prunable` com a pasta viva. Esse worktree
+  fica em `FICA` (`caminho do Windows`): limpe-o pelo `git.exe`. Sem a regra, em 2026-12-16, o
+  prune tirava o registro de uma pasta viva e a branch dela saía junto.
 - O `.venv` que é symlink para o do checkout aparece entre os ignorados sem a barra final, porque
   para o git o link é arquivo. O `git worktree remove` apaga só o link, e o destino fica: medido em
   2026-10-26 em 5 worktrees, com um processo rodando do `.venv` do checkout. O

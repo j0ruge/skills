@@ -615,6 +615,13 @@ def _classify_local_base(facts: Facts, b: LocalBranch) -> Item:
                 reason += ", e os que o reflog guarda fora dela têm igual nela por patch-id"
         elif why:
             reason = why
+    if (decision != "delete" and not b.upstream_remote
+            and not is_ancestor(facts.repo, b.sha, facts.default_sha)
+            and _same_patch_in_default(facts, b.sha)):
+        # O cherry-pick leva o conteúdo para a default com outro sha: a ancestralidade não o vê.
+        decision, evidence = "delete", "patch-id"
+        reason = (f"os commits fora da {facts.default} têm igual nela por patch-id "
+                  f"(cherry-pick, ou outra branch os levou)")
     if decision == "keep" and not b.upstream_remote:
         reason = "não mergeada: trabalho só local"
     if decision != "delete" and on_remote and on_remote not in facts.remote_heads:
@@ -624,6 +631,18 @@ def _classify_local_base(facts: Facts, b: LocalBranch) -> Item:
     return item(decision, reason, evidence)
 
 
+_DRIVE = re.compile(r"^[A-Za-z]:[/\\]")
+
+
+def _caminho_windows(path: str) -> bool:
+    """O caminho `J:/...` que o git do Windows gravou, lido por um git que não é o do Windows.
+
+    No WSL, o git do Linux não resolve esse caminho e lista o worktree como `prunable`, com a pasta viva
+    no drive. O prune tiraria o registro dela, e a branch dela sairia junto.
+    """
+    return os.name != "nt" and bool(_DRIVE.match(path))
+
+
 def _classify_worktree(facts: Facts, wt: Worktree, base: dict) -> Item:
     """A decisão de um worktree ligado (spec § 2.6); o principal nunca chega aqui."""
     def item(decision, reason, action=""):
@@ -631,6 +650,8 @@ def _classify_worktree(facts: Facts, wt: Worktree, base: dict) -> Item:
 
     if same_path(wt.path, facts.current_path):
         return item("keep", "é o worktree onde a análise roda")
+    if wt.prunable and _caminho_windows(wt.path):
+        return item("keep", "caminho do Windows: rode a limpeza pelo git do Windows")
     if wt.prunable:
         return item("delete", "a pasta do worktree não existe mais", "prune")
     if wt.locked:

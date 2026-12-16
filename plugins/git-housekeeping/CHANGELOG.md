@@ -1,5 +1,30 @@
 # Changelog — `git-housekeeping`
 
+## [0.11.0] — 2026-12-16
+
+### A branch levada por cherry-pick sai por patch-id, e o worktree do Windows visto do WSL fica
+
+Nasceu de uma limpeza num repo de um drive do Windows, feita do WSL. Uma branch local sem upstream
+saiu em `FICA` como `trabalho só local`, mas o `git cherry -v origin/main <branch>` deu só `-` nos
+dois commits: o conteúdo já estava na `main` com outro sha. O usuário a apagou à mão, sem a
+reconferência do apply. No mesmo repo, o `git worktree list` do WSL listou os worktrees criados pelo
+git do Windows (gitdir `J:/...`) como `prunable`, com as pastas vivas no drive.
+
+- **O quê (cherry-pick):** a branch local sem upstream cuja ponta não é ancestral da default e cujo
+  `git cherry <default> <ponta>` sai só com `-` passa a sair, com a evidência `patch-id` e um motivo
+  que diz isso. Basta um `+` para ela continuar em `FICA`. Até aqui o patch-id só rodava dentro da
+  prova pelo reflog, quando a ponta já estava na default.
+- **O quê (WSL):** fora do Windows, o worktree `prunable` cujo caminho tem a forma de drive do
+  Windows (`J:/` ou `J:\`) fica em `FICA` com `caminho do Windows: rode a limpeza pelo git do
+  Windows`. A branch dele fica junto, como a de todo worktree que fica.
+- **Por quê assim:** o patch-id prova o conteúdo na default, como já provava no rebase. O caminho
+  `J:/...` não diz se a pasta existe, porque o git do Linux não o resolve. Antes, o prune tirava o
+  registro de uma pasta viva, e a branch mergeada dela saía no mesmo apply. Com o worktree em
+  `FICA`, o apply recusa os outros prunes do repo (há `prunable` fora do plano): fica sem prune,
+  e nada vivo se perde.
+- **Teste:** `tests/test_cherry_pick_e_caminho_windows.py`, que falhou antes da correção (3 de 4) e
+  passa depois, com os mutantes de cada parte mortos.
+
 ## [0.10.2] — 2026-12-04
 
 ### A branch rebaseada antes do push sai por patch-id, e a emendada não se diz mais "nunca usada"
