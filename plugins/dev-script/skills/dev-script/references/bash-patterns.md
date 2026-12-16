@@ -269,17 +269,12 @@ A discovered port is useless if peers still target the default. Backend at 3001 
 ```bash
 # Backend gets its own PORT plus the frontend's URL for CORS.
 # Frontend gets its own PORT plus the backend's port for the dev proxy (Vite, Next, etc.).
-( cd "$BACKEND_DIR" && \
-    PORT="$BACKEND_PORT" \
-    APP_WEB_URL="http://localhost:$FRONTEND_PORT" \
-    npm run dev 2>&1 | sed -u "s/^/$(echo -e "$PREFIX_BACK") /" ) &
-PIDS+=($!)
+# start_group (§"Trap-based cleanup") runs each one in a process group of its own; `env` scopes the assignments.
+start_group Backend "$(echo -e "$PREFIX_BACK")" "$BACKEND_DIR" \
+  env PORT="$BACKEND_PORT" APP_WEB_URL="http://localhost:$FRONTEND_PORT" npm run dev
 
-( cd "$FRONTEND_DIR" && \
-    PORT="$FRONTEND_PORT" \
-    API_PORT="$BACKEND_PORT" \
-    npm run dev 2>&1 | sed -u "s/^/$(echo -e "$PREFIX_FRONT") /" ) &
-PIDS+=($!)
+start_group Frontend "$(echo -e "$PREFIX_FRONT")" "$FRONTEND_DIR" \
+  env PORT="$FRONTEND_PORT" API_PORT="$BACKEND_PORT" npm run dev
 ```
 
 The exact env var names depend on the stack — read each peer's config (Vite proxy `target`, backend CORS allowlist, OIDC redirect URI, reverse-proxy upstream) and emit one inline assignment per peer-dependency edge. If a service reads its peer's URL/port from a `.env` field, **the inline subshell var wins over the file** (dotenv defaults to `override: false`; Vite reads `process.env.*` directly). That keeps committed `.env` files untouched and the runtime override scoped to the launcher.
@@ -397,33 +392,53 @@ Without either, the disk-vs-memory drift survives every "I edited the env, why i
 ## Trap-based cleanup
 
 ```bash
-PIDS=()
+PIDS=(); NAMES=()
+
+# start_group <name> <prefix> <dir> <cmd…> — <cmd> leads a session of its own, so $! is its process group.
+start_group() {
+  local name="$1" prefix="$2" dir="$3" pid pgid=''
+  shift 3
+  ( cd "$dir" && exec setsid "$@" ) > >(trap '' INT; sed -u "s/^/$prefix /") 2>&1 < /dev/null &
+  pid=$!
+  for _ in $(seq 1 20); do   # setsid() runs right after the fork: 20 × 0.05 s = up to 1 s
+    pgid="$(ps -o pgid= -p "$pid" 2>/dev/null | tr -d ' ')" || true
+    [[ "$pgid" == "$pid" ]] && break
+    sleep 0.05
+  done
+  [[ "$pgid" == "$pid" ]] || { log_error "$name did not get a process group of its own (PID $pid)"; exit 1; }
+  PIDS+=("$pid"); NAMES+=("$name")
+}
 
 cleanup() {
-  echo ""
-  log_warn "Shutting down…"
-  for pid in "${PIDS[@]:-}"; do
-    [[ -z "$pid" ]] && continue
-    # Process group kill: child shells with `setsid` have their own pgid;
-    # `kill -- -PGID` reaches everyone in the group, not just the leader.
-    kill -- "-$pid" 2>/dev/null || kill "$pid" 2>/dev/null || true
-  done
-  sleep 1
-  for pid in "${PIDS[@]:-}"; do
-    [[ -z "$pid" ]] && continue
-    kill -0 "$pid" 2>/dev/null && kill -9 "$pid" 2>/dev/null || true
-  done
-
+  local code=$? pid alive   # the status that triggered the exit, saved before anything resets $?
+  trap - EXIT
+  if ((${#PIDS[@]})); then
+    echo ""
+    log_warn "Shutting down: ${NAMES[*]}…"
+    for pid in "${PIDS[@]}"; do kill -TERM -- "-$pid" 2>/dev/null || true; done
+    for _ in $(seq 1 40); do   # 40 × 0.25 s = up to 10 s for every group to vanish, then KILL
+      alive=false
+      for pid in "${PIDS[@]}"; do if kill -0 -- "-$pid" 2>/dev/null; then alive=true; fi; done
+      $alive || break
+      sleep 0.25
+    done
+    for pid in "${PIDS[@]}"; do kill -KILL -- "-$pid" 2>/dev/null || true; done
+  fi
   if $DOWN_ON_EXIT; then
     log_warn "--down: tearing down containers"
     docker compose -f "$COMPOSE" down 2>/dev/null || true
   fi
   log_info "Stopped."
+  exit "$code"
 }
-trap cleanup EXIT SIGINT SIGTERM
+trap cleanup EXIT          # one cleanup, on every exit
+trap 'exit 130' INT        # Ctrl+C: exit 128+2, and the EXIT trap cleans up
+trap 'exit 143' TERM
 ```
 
-The `setsid npm run dev` pattern (start child in a new process group) plus `kill -- -PID` is the only reliable way to kill `npm` and its descendants together. Without `setsid` the child inherits the parent's pgid and `kill -- -$!` ends up SIGTERM'ing the whole script.
+`exec setsid` inside the subshell is what lets `kill -- "-$pid"` reach `npm` and every descendant: the subshell is not a group leader, so `setsid` doesn't fork, and subshell, `setsid` and command are one PID (`$!` = pgid = sid). Without the `exec`, or with the command inside a pipeline as in `( setsid npm run dev | sed … ) &`, `$!` is a subshell in the launcher's own group: `kill -- -$!` fails and `npm` survives in its own session (`pitfalls.md` §P10). The prefixer is a process substitution that ignores SIGINT, so Ctrl+C doesn't kill it before the services' last lines print.
+
+**One cleanup, through the EXIT trap.** With `trap cleanup EXIT SIGINT SIGTERM`, Ctrl+C runs `cleanup`, the script goes on past the interrupted `wait`, and the exit runs `cleanup` a second time (measured: two "Stopped." for one Ctrl+C). Trapping INT and TERM to `exit 130` / `exit 143` sends both through the EXIT trap once, with the conventional status. Test it in a pty, not in the background (`pitfalls.md` §P21).
 
 **Don't mask the exit code in the trap.** A cleanup bound to `EXIT` runs on *every* exit — success or failure. If the trap ends with `exit 0` (a tempting way to "exit cleanly"), it overwrites the real status: a launcher that aborted on a failed healthcheck (`exit 1`) then reports **success** to its caller, to CI, and to anything reading `$?` or a background-task exit code — masking the failure right when you most need it visible. Let the trap fall off its end so the shell exits with the status that triggered it, or preserve it explicitly. Never write a literal `exit 0` in an `EXIT` trap:
 
@@ -435,7 +450,9 @@ cleanup() {
   # … kill children, optional --down (each of these resets $?, which is why we saved it) …
   exit "$code"           # only needed if the trap runs commands after capture; never `exit 0`
 }
-trap cleanup EXIT SIGINT SIGTERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 ```
 
 ## Reading values out of `.env` (CRLF-safe)
@@ -450,12 +467,15 @@ docker exec "$container_name" pg_isready   # → Error: No such container: louvo
 
 A `.env` saved by a Windows editor (or cloned with `core.autocrlf=true`) has CRLF line endings; `cut` keeps the `\r`, so `container_name` is `louvorflow_db\r`. `docker exec` then can't find the container, the healthcheck fails all its attempts, and every log line *looks* correct because `\r` is invisible (it just parks the cursor at column 0). `docker compose --env-file` and dotenv tolerate CRLF, which is exactly why only the shell-side reads break — see `pitfalls.md` §P18.
 
-Read through a helper that strips `\r` (and is robust to `=` inside the value and duplicate keys):
+Read through a helper that strips `\r` and one pair of surrounding quotes (and is robust to `=` inside the value and duplicate keys):
 
 ```bash
-# read_env <file> <key> — value with CR stripped
+# read_env <file> <key> — value with CR and one pair of surrounding '…' or "…" stripped; a missing key reads as empty
 read_env() {
-  grep -E "^$2=" "$1" 2>/dev/null | head -1 | cut -d'=' -f2- | tr -d '\r'
+  local value
+  value="$(grep -E "^$2=" "$1" 2>/dev/null | head -1 | cut -d'=' -f2- | tr -d '\r')" || true
+  if [[ "$value" == \"*\" || "$value" == \'*\' ]]; then value="${value:1:${#value}-2}"; fi
+  printf '%s' "$value"
 }
 
 CONTAINER_NAME="$(read_env "$ENV_FILE" CONTAINER_NAME)"
@@ -463,7 +483,7 @@ DB_USER="$(read_env "$ENV_FILE" POSTGRES_USERNAME)"
 PG_PORT="$(read_env "$ENV_FILE" POSTGRES_LOCAL_PORT)"
 ```
 
-`cut -d'=' -f2-` (note the trailing `-`) keeps everything after the first `=`, so secrets / URLs / base64 that themselves contain `=` survive; `head -1` ignores a duplicated key; `tr -d '\r'` is the actual fix. To read many keys at once you can source a sanitized copy — `set -a; . <(tr -d '\r' < "$ENV_FILE"); set +a` — but only when you trust every line is `KEY=value`, because sourcing *executes* the file.
+`cut -d'=' -f2-` (note the trailing `-`) keeps everything after the first `=`, so secrets / URLs / base64 that themselves contain `=` survive; `head -1` ignores a duplicated key; `tr -d '\r'` is the actual fix. The quote strip matches what the app's own loader does with `KEY='value'` (`pitfalls.md` §P18). To read many keys at once you can source a sanitized copy — `set -a; . <(tr -d '\r' < "$ENV_FILE"); set +a` — but only when you trust every line is `KEY=value`, because sourcing *executes* the file.
 
 ## Patching `.env` files in place
 
@@ -532,7 +552,24 @@ echo -e "  Ctrl+C to stop dev servers (containers stay; --down to tear down)."
 echo -e "${GREEN}=============================================${NC}"
 echo ""
 
-wait
+# The first service to exit ends the launcher, and says which one; the EXIT trap stops the rest.
+set +e
+wait -n -p gone "${PIDS[@]}"
+code=$?
+set -e
+for i in "${!PIDS[@]}"; do
+  if [[ "${PIDS[$i]}" == "${gone:-}" ]]; then log_error "${NAMES[$i]} exited (code $code) — stopping the rest"; fi
+done
+exit 1
 ```
 
-`wait` at the end is essential — it keeps the script alive while the background dev servers run. Without it, the script exits immediately and the `trap cleanup` fires, killing everything.
+The end keeps the launcher in the foreground while the services run (without it, the script exits at once and the cleanup kills everything) and ends it as soon as one of them dies. A bare `wait` does only the first half: it waits for *every* child, so with the frontend dead and the backend alive the launcher just sits there (`pitfalls.md` §P17). `wait -n` returns at the first exit and `-p` names it. Finding the dead one afterwards with `kill -0 -- "-$pgid"` is a race: the exiting group still has members for a moment, and the check said "alive" in 4 of 5 runs of a minimal model. Ctrl+C interrupts the `wait` with a status above 128, and the INT trap exits 130 before the loop runs.
+
+`wait -n` with a list of PIDs and `wait -p` arrived in bash 5.1 (items `ll` and `q` of the 5.1 section of bash's `NEWS`). Check the version at the top of the script, so an older bash stops with a sentence instead of an option error:
+
+```bash
+if ((BASH_VERSINFO[0] < 5 || (BASH_VERSINFO[0] == 5 && BASH_VERSINFO[1] < 1))); then
+  echo "dev.sh needs bash >= 5.1 for wait -n -p (found $BASH_VERSION)" >&2
+  exit 1
+fi
+```

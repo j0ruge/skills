@@ -73,6 +73,15 @@ What this buys you:
 - The `--reset` flag is gated behind explicit user intent — destructive actions never happen surprise.
 - The state file is gitignored; it captures only this machine's last invocation.
 
+### Scope the state like the resource it describes
+
+A state file "next to the script" lives in one checkout. That is right for what is per checkout and wrong for what is per machine, and a second worktree of the same repo is where the difference shows.
+
+- **Compose without a fixed name is per directory.** The default project name is the directory's name, and named volumes get it as a prefix (Docker Compose 5.0.1, 16/12/2026: a directory `compose-nome-teste` gave `name: compose-nome-teste` and the volume `compose-nome-teste_dados`). Two checkouts in directories with different names get two databases, and credentials next to the script match their own volume. Two checkouts whose directories share a name share one project.
+- **A fixed name is per machine:** `container_name:`, a top-level `name:`, a volume with `name:`, `docker run --name`. Every checkout reaches the same container, so its generated credentials go where every checkout of the user finds them, outside all of them: `${XDG_STATE_HOME:-$HOME/.local/state}/<project>-dev/`, directory `700`, file `600`.
+
+Measured on 16/12/2026 on a launcher whose Postgres was a `docker run --name <project>-dev-postgres` with a named volume, and whose generated passwords sat in a `.dev/` inside the checkout: a second worktree found the volume and no passwords, and the only way forward the launcher offered was `--reset`, which drops the database every other checkout uses. With the passwords in the per-user state directory, the `.dev/` of each checkout keeps only what is really per checkout (there, the hash of the schema the generated client was built from).
+
 ## Skip work that's already done — carefully
 
 Some steps are expensive (bootstrap calls a remote API; cert generation calls mkcert). Skipping them on no-op re-runs is great for adoption — "the script takes 4s vs. 35s every time" is the difference between "I always run it" and "I run things by hand because the script is slow."

@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# The launcher ends in `wait -n -p` (bash >= 5.1): see the end of the file.
+if ((BASH_VERSINFO[0] < 5 || (BASH_VERSINFO[0] == 5 && BASH_VERSINFO[1] < 1))); then
+  echo "dev.sh needs bash >= 5.1 for wait -n -p (found $BASH_VERSION)" >&2
+  exit 1
+fi
 
 # =============================================================================
 # <<PROJECT_NAME>> — local dev launcher
@@ -254,6 +259,27 @@ EOF
 
 log_info "Envs synthesized"
 
+# ---- port reclaim ----------------------------------------------------------
+# Before anything slow (containers, healthchecks, bootstrap): a busy port stops the launcher
+# in a fraction of a second instead of after the whole boot.
+kill_port() {
+  local port="$1" pids=""
+  if command -v fuser >/dev/null 2>&1; then
+    pids="$(fuser "${port}/tcp" 2>/dev/null | tr -s ' ' '\n' | grep -E '^[0-9]+$' | sort -u || true)"
+  fi
+  if [[ -z "$pids" ]] && command -v lsof >/dev/null 2>&1; then
+    pids="$(lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true)"
+  fi
+  [[ -z "$pids" ]] && pids="$(ss -tlnp "sport = :$port" 2>/dev/null | grep -oP 'pid=\K[0-9]+' | sort -u || true)"
+  for pid in $pids; do
+    log_warn "Port $port held by PID $pid — killing"
+    kill "$pid" 2>/dev/null || true; sleep 1
+    kill -0 "$pid" 2>/dev/null && kill -9 "$pid" 2>/dev/null || true
+  done
+}
+log_step "Free ports 3000 / 5173…"
+kill_port 3000; kill_port 5173
+
 # ---- containers ------------------------------------------------------------
 log_step "Postgres up…"
 docker compose -f "$COMPOSE_BASE" up -d postgres
@@ -312,33 +338,24 @@ fi
   echo "TLS=${TLS_MODE}"
 } > "$STATE_FILE"
 
-# ---- port reclaim ----------------------------------------------------------
-kill_port() {
-  local port="$1" pids=""
-  if command -v fuser >/dev/null 2>&1; then
-    pids="$(fuser "${port}/tcp" 2>/dev/null | tr -s ' ' '\n' | grep -E '^[0-9]+$' | sort -u || true)"
-  fi
-  if [[ -z "$pids" ]] && command -v lsof >/dev/null 2>&1; then
-    pids="$(lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true)"
-  fi
-  [[ -z "$pids" ]] && pids="$(ss -tlnp "sport = :$port" 2>/dev/null | grep -oP 'pid=\K[0-9]+' | sort -u || true)"
-  for pid in $pids; do
-    log_warn "Port $port held by PID $pid — killing"
-    kill "$pid" 2>/dev/null || true; sleep 1
-    kill -0 "$pid" 2>/dev/null && kill -9 "$pid" 2>/dev/null || true
-  done
-}
-log_step "Free ports 3000 / 5173…"
-kill_port 3000; kill_port 5173
-
 # ---- dev servers + cleanup -------------------------------------------------
-PIDS=()
+PIDS=(); NAMES=()
+# shellcheck disable=SC2317  # cleanup runs from the EXIT trap, which shellcheck does not follow
 cleanup() {
-  echo ""
-  log_warn "Stopping dev servers…"
-  for pid in "${PIDS[@]:-}"; do [[ -z "$pid" ]] && continue; kill -- "-$pid" 2>/dev/null || kill "$pid" 2>/dev/null || true; done
-  sleep 1
-  for pid in "${PIDS[@]:-}"; do [[ -z "$pid" ]] && continue; kill -0 "$pid" 2>/dev/null && kill -9 "$pid" 2>/dev/null || true; done
+  local code=$? pid alive   # the status that triggered the exit, before anything resets $?
+  trap - EXIT
+  if ((${#PIDS[@]})); then
+    echo ""
+    log_warn "Stopping dev servers: ${NAMES[*]}…"
+    for pid in "${PIDS[@]}"; do kill -TERM -- "-$pid" 2>/dev/null || true; done
+    for _ in $(seq 1 40); do   # 40 × 0.25 s = up to 10 s for every group to vanish, then KILL
+      alive=false
+      for pid in "${PIDS[@]}"; do if kill -0 -- "-$pid" 2>/dev/null; then alive=true; fi; done
+      $alive || break
+      sleep 0.25
+    done
+    for pid in "${PIDS[@]}"; do kill -KILL -- "-$pid" 2>/dev/null || true; done
+  fi
   if $DOWN_ON_EXIT; then
     log_warn "--down: tearing down containers…"
     # <<#IF HAS_IDP>>
@@ -347,22 +364,38 @@ cleanup() {
     docker compose -f "$COMPOSE_BASE" down 2>/dev/null || true
   fi
   log_info "Stopped."
+  exit "$code"
 }
-trap cleanup EXIT SIGINT SIGTERM
+trap cleanup EXIT          # one cleanup, on every exit
+trap 'exit 130' INT        # Ctrl+C: exit 128+2 through the EXIT trap
+trap 'exit 143' TERM
+
+# start_group <name> <prefix> <dir> <cmd…>: <cmd> leads a session of its own, so $! is its process group
+# and Ctrl+C reaches npm and every descendant. The prefixer ignores SIGINT, so the last lines still print.
+start_group() {
+  local name="$1" prefix="$2" dir="$3" pid pgid=''
+  shift 3
+  ( cd "$dir" && exec setsid "$@" ) > >(trap '' INT; sed -u "s/^/$(echo -e "$prefix") /") 2>&1 < /dev/null &
+  pid=$!
+  for _ in $(seq 1 20); do   # setsid() runs right after the fork: 20 × 0.05 s = up to 1 s
+    pgid="$(ps -o pgid= -p "$pid" 2>/dev/null | tr -d ' ')" || true
+    [[ "$pgid" == "$pid" ]] && break
+    sleep 0.05
+  done
+  [[ "$pgid" == "$pid" ]] || { log_error "$name did not get a process group of its own (PID $pid)"; exit 1; }
+  PIDS+=("$pid"); NAMES+=("$name")
+}
 
 log_step "Backend up (:3000 internal)…"
 BACKEND_EXPORTS=()
 $TLS_MODE && BACKEND_EXPORTS+=("NODE_EXTRA_CA_CERTS=${MKCERT_CAROOT}/rootCA.pem")
-PREFIX_API="${GREEN}[BACKEND]${NC}"
-( cd "${DIR}/<<BACKEND_DIR>>"; env "${BACKEND_EXPORTS[@]}" setsid <<BACKEND_DEV_CMD>> 2>&1 | sed -u "s/^/$(echo -e "$PREFIX_API") /" ) &
-PIDS+=($!)
+start_group Backend "${GREEN}[BACKEND]${NC}" "${DIR}/<<BACKEND_DIR>>" env "${BACKEND_EXPORTS[@]}" <<BACKEND_DEV_CMD>>
 
 log_step "Frontend up (:5173 internal)…"
-PREFIX_WEB="${BLUE}[WEB]${NC}"
 VITE_CONFIG_ARG=()
 $TLS_MODE && VITE_CONFIG_ARG+=(--config "$VITE_HTTPS_CONFIG")
-( cd "$DIR"; DEV_SH_EXTERNAL="${EXTERNAL_DOMAIN}" setsid <<FRONTEND_DEV_CMD>> -- "${VITE_CONFIG_ARG[@]}" --host 0.0.0.0 --port 5173 --strictPort 2>&1 | sed -u "s/^/$(echo -e "$PREFIX_WEB") /" ) &
-PIDS+=($!)
+start_group Frontend "${BLUE}[WEB]${NC}" "$DIR" env DEV_SH_EXTERNAL="${EXTERNAL_DOMAIN}" \
+  <<FRONTEND_DEV_CMD>> -- "${VITE_CONFIG_ARG[@]}" --host 0.0.0.0 --port 5173 --strictPort
 
 # ---- summary ---------------------------------------------------------------
 sleep 2
@@ -388,4 +421,15 @@ fi
 echo -e "  Ctrl+C stops dev servers (containers persist; --down tears down)."
 echo -e "${GREEN}=============================================${NC}"
 echo ""
-wait
+
+# The first service to exit ends the launcher, and says which one; the EXIT trap stops the rest.
+# A bare `wait` would keep it up with one service dead. Don't find the dead one with `kill -0` on the
+# groups: right after `wait -n`, the exiting group still has members (pitfalls.md §P17).
+set +e
+wait -n -p gone "${PIDS[@]}"
+code=$?
+set -e
+for i in "${!PIDS[@]}"; do
+  if [[ "${PIDS[$i]}" == "${gone:-}" ]]; then log_error "${NAMES[$i]} exited (code $code) — stopping the rest"; fi
+done
+exit 1

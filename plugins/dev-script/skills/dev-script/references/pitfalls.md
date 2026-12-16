@@ -26,6 +26,7 @@ These are the recurring traps in real stacks. The dev script must protect agains
 - [P18 — CRLF line endings in `.env` silently corrupt values read with `grep | cut`](#p18--crlf-line-endings-in-env-silently-corrupt-values-read-with-grep--cut)
 - [P19 — `node_modules` built on another platform: "Failed to load native binding"](#p19--node_modules-built-on-another-platform-failed-to-load-native-binding)
 - [P20 — `yarn` name collision: the launcher invokes the wrong binary (Debian `cmdtest`)](#p20--yarn-name-collision-the-launcher-invokes-the-wrong-binary-debian-cmdtest)
+- [P21 — Ctrl+C tested with the launcher in the background: the trap never runs](#p21--ctrlc-tested-with-the-launcher-in-the-background-the-trap-never-runs)
 
 ## P1 — Vite ≥ 5 blocks non-localhost hosts
 
@@ -234,27 +235,40 @@ lands before reading an empty capture as "nothing happened".
 
 ## P10 — Background processes orphaned after Ctrl+C
 
-**Symptom**: User hits Ctrl+C; the script prints "Stopped." but `ps -ef | grep tsx` shows the backend still running. Re-running the script then fails on EADDRINUSE.
+**Symptom**: User hits Ctrl+C; the script prints "Stopped." but `ps -ef | grep tsx` shows the backend still running. Re-running the script then fails on EADDRINUSE — or it doesn't, because the next run's `kill_port` reclaims the port and hides the orphan.
 
 **Cause**: `kill $!` reaches the shell of `npm run dev`, not its children (`tsx`, `node`). The npm shell exits but tsx keeps running until it loses its parent and inherits init.
 
+`setsid` alone does not fix it. In `( cd packages/backend; setsid npm run dev 2>&1 | sed -u "..." ) &`, `$!` is the **subshell**, which stays in the launcher's process group, while `setsid` gives the new session to `npm`, another PID. `kill -- "-$!"` fails (there is no group `$!`), the fallback `kill $!` hits only the subshell, and `npm` with its children lives on in its own session, out of reach of the terminal's Ctrl+C too. Measured on 16/12/2026 (bash 5.2.21) with `sleep` in place of `npm`: `$!` had the script's pgid, `kill -- -$!` failed, and the `sleep` was alive after the cleanup.
+
 **Fix in the dev script**:
 
-- Start each service with `setsid` so it has its own process group.
-- Track `$!` (which is the leader's PID = pgid).
-- Kill the **group**, not the leader: `kill -- "-$pid"`.
+- The subshell must **become** the service: `exec setsid <cmd>` inside it. In a non-interactive bash the background subshell is not a group leader, so `setsid` runs the command in the same process instead of forking (`man setsid`): subshell, `setsid` and command share one PID, and `$!` = pgid = sid.
+- Prefix the output through a process substitution, not a pipe, so nothing sits between `$!` and the service. The prefixer ignores SIGINT, so the service's last lines still print after Ctrl+C.
+- Check that the pgid of `$!` is `$!`, and fail loud if it is not.
+- Kill the **group**, not the leader: `kill -- "-$pid"`, then wait for the group to vanish (`kill -0 -- "-$pid"`) before a `kill -KILL`.
 
 ```bash
-( cd packages/backend; setsid npm run dev 2>&1 | sed -u "..." ) &
-PIDS+=($!)
-
-cleanup() {
-  for pid in "${PIDS[@]:-}"; do
-    kill -- "-$pid" 2>/dev/null || kill "$pid" 2>/dev/null || true
+PIDS=(); NAMES=()
+start_group() {   # start_group <name> <prefix> <dir> <cmd…>
+  local name="$1" prefix="$2" dir="$3" pid pgid=''
+  shift 3
+  ( cd "$dir" && exec setsid "$@" ) > >(trap '' INT; sed -u "s/^/$prefix /") 2>&1 < /dev/null &
+  pid=$!
+  for _ in $(seq 1 20); do   # setsid() runs right after the fork: 20 × 0.05 s = up to 1 s
+    pgid="$(ps -o pgid= -p "$pid" 2>/dev/null | tr -d ' ')" || true
+    [[ "$pgid" == "$pid" ]] && break
+    sleep 0.05
   done
+  [[ "$pgid" == "$pid" ]] || { log_error "$name did not get a process group of its own (PID $pid)"; exit 1; }
+  PIDS+=("$pid"); NAMES+=("$name")
 }
-trap cleanup EXIT SIGINT SIGTERM
+start_group Backend "[BACKEND]" packages/backend npm run dev
 ```
+
+The cleanup and the traps that go with it are in `bash-patterns.md` §"Trap-based cleanup".
+
+**Detection**: `ps -o pid,pgid,sid,args -p "$pid"` for each tracked `$!`. The pgid must equal the pid; if it equals the launcher's own (`ps -o pgid= -p $$`), the group kill misses.
 
 ## P11 — Bootstrap script writes to stdout but not the expected file
 
@@ -362,6 +376,11 @@ The cascade is invisible because each step looks like it "worked": kill returned
 
 **Fix in the dev script**: don't try to reclaim service ports owned by foreign processes — discover an alternative instead. See `bash-patterns.md` §"Port discovery — find-next-free with peer coordination". The rubric: reclaim is for orphans the script itself spawned (pgrep-matchable to your stack); discovery is for service ports where the owner is unknown. With pre-flight discovery, step 1 above is replaced by "port busy → use 8081 instead", peers are notified via subshell env vars (so the Vite proxy / backend CORS land on the right port), and step 2 never triggers.
 
+Two more layers, both measured on a launcher on 16/12/2026 (bash 5.2.21):
+
+- **Check the launcher's own ports before anything slow.** Containers, healthchecks, migrations and a backend build take seconds before the first bind reveals a busy port. Moving the port check to just before the first container took the stop on a busy frontend port from 9 s to 0.16 s, with nothing started.
+- **End in `wait -n -p`, not `wait`.** A bare `wait` waits for *every* child, so the launcher stays up with one service dead: the "hang" above, whatever killed the service. `wait -n -p <var> <pids…>` (bash ≥ 5.1) returns at the first exit and puts that PID in `<var>`, so the launcher names it and the EXIT trap cleans up. Don't look for the dead one with `kill -0 -- "-$pgid"` right after `wait -n`: the group that just lost its leader still had processes on their way out, and the check said "alive" in 4 of 5 runs. Recipe: `bash-patterns.md` §"Final summary block".
+
 **Detecting the trap without fixing it first**: run the launcher under `bash -x` and look for the gap between the last "service started" log line and the `wait` call. If there's no error in between but one of the services never appears in `ss -tlnp`, the cascade is in flight. Also: if your launcher prints a summary banner with port numbers, but `ss -tlnp` shows one of those ports bound by a PID that isn't a child of the launcher, the corresponding service silently lost the bind race.
 
 ## P18 — CRLF line endings in `.env` silently corrupt values read with `grep | cut`
@@ -381,6 +400,8 @@ printf '[%q]\n' "$container_name"  # → [$'louvorflow_db\r']  (the \r is now vi
 **Fix in the dev script**: strip `\r` on every value read out of a `.env` (or any file that might be CRLF). See `bash-patterns.md` §"Reading values out of `.env` (CRLF-safe)" for the `read_env` helper; the one-line form is `... | cut -d'=' -f2- | tr -d '\r'`.
 
 **Why it stays hidden**: `docker compose --env-file .env` and most `dotenv` libraries tolerate CRLF, so the container starts fine and the app boots — only the **shell-side** `grep|cut` reads break. That asymmetry (compose works, the script's own healthcheck doesn't) is itself a tell. If you own the repo, also normalize defensively (`*.env text eol=lf` in `.gitattributes`, plus `sed -i 's/\r$//' .env`), but the script must **not** assume that was done — strip `\r` at read time regardless, because the next contributor on Windows will reintroduce it.
+
+**Quotes are the same trap.** `KEY='value'` and `KEY="value"` are common in a `.env` written by hand, and `cut` keeps the quotes. The app reading the same file gets the bare value (Vite 7.3.6's `loadEnv` strips both kinds, measured on 16/12/2026), so again the app works and only the launcher's reads break: an issuer URL that starts with `'`, a `NODE_EXTRA_CA_CERTS` that Node ignores with `Ignoring extra certs from '…'`. The `read_env` helper strips one matching pair of single or double quotes.
 
 ## P19 — `node_modules` built on another platform: "Failed to load native binding"
 
@@ -452,3 +473,37 @@ fi
 ```
 
 **Why it's worth a guard**: both failure modes (`command not found` and `Parsing scenario file`) read as "my project/Prisma is broken", not "my PATH resolves the wrong `yarn`". Naming the real cause in the launcher saves the next contributor the same detour.
+
+## P21 — Ctrl+C tested with the launcher in the background: the trap never runs
+
+**Symptom**: To test the cleanup without a terminal (an agent, CI, a script), you start `./dev.sh &` and send `kill -INT $!`. Nothing happens: no "Stopping…", the services stay up. Or the test follows up with a TERM, the launcher dies of it, and the cleanup is reported as working without the INT path ever running.
+
+**Cause**: in a non-interactive bash, a command started with `&` ignores SIGINT (`man bash`: "When job control is not in effect, asynchronous commands ignore SIGINT and SIGQUIT"), and "Signals ignored upon entry to the shell cannot be trapped or reset". The launcher's `trap … INT` is a no-op there: the test measures the harness, not the script. A real Ctrl+C is a SIGINT the terminal sends to its foreground process group, and a background job is not in it.
+
+**Fix in the test**: run the launcher in a pseudo-terminal and write `^C` (byte `0x03`) to it, as the terminal does. The driver can itself run in the background; `pty.fork()` puts the launcher in the foreground group of the new pty.
+
+```python
+import os, pty, signal, sys
+
+pid, master = pty.fork()
+if pid == 0:  # the launcher: SIGINT, SIGQUIT and SIGPIPE back to default, a background parent may have them ignored
+    for sig in (signal.SIGINT, signal.SIGQUIT, signal.SIGPIPE):
+        signal.signal(sig, signal.SIG_DFL)
+    os.execvp(sys.argv[1], sys.argv[1:])
+signal.signal(signal.SIGUSR1, lambda *_: os.write(master, b"\x03"))  # kill -USR1 <driver> = Ctrl+C
+while True:
+    try:
+        data = os.read(master, 65536)
+    except InterruptedError:
+        continue
+    except OSError:
+        break
+    if not data:
+        break
+    sys.stdout.buffer.write(data)
+    sys.stdout.flush()
+rc = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
+sys.exit(128 - rc if rc < 0 else rc)
+```
+
+Run it as `python3 driver.py ./dev.sh > out.log &`, wait for the banner in `out.log`, then `kill -USR1 <driver pid>`. Expect rc 130 and no survivor in `ps -eo pid,pgid,args`. Measured on 16/12/2026 (bash 5.2.21, Python 3): a launcher built from `assets/dev.sh.tmpl`'s cleanup answered the pty's `^C` with rc 130, one "Stopped." and no survivor, while the trap pair of the 0.6.3 template (`trap cleanup EXIT SIGINT SIGTERM`) ran its cleanup twice.

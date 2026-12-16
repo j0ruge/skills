@@ -1,7 +1,7 @@
 ---
 name: dev-script
 metadata:
-  version: 0.6.3
+  version: 0.7.0
 description: "Generates idempotent dev.sh / dev.ps1 launchers for the current stack — Compose orchestration, healthchecks, two-strategy port handling (find-next-free for foreign-owned ports, kill-and-reclaim for own orphans), HTTPS-on-LAN via mkcert+Caddy, boot-time sanity check, Windows↔WSL migration guards. Triggers — dev script, single-command dev, mkcert, kill port, port discovery, script hangs, CRLF .env, native binding error."
 ---
 
@@ -126,9 +126,9 @@ Spinlock with a timeout (max 30–60s, then fail with the exact URL/command that
 
 ### 5. Cleanup must be loud and complete
 
-`trap cleanup EXIT SIGINT SIGTERM` (bash) / `Register-EngineEvent PowerShell.Exiting` + try/finally (PS). Cleanup kills the dev servers (process group: `kill -- "-$pgid"` in bash) and **only optionally** the containers (gated behind `--down` because most users want containers persisted across re-runs).
+`trap cleanup EXIT` plus `trap 'exit 130' INT` / `trap 'exit 143' TERM` (bash: one cleanup, the right status) / `Register-EngineEvent PowerShell.Exiting` + try/finally (PS). Cleanup kills the dev servers (process group: `kill -- "-$pgid"` in bash) and **only optionally** the containers (gated behind `--down` because most users want containers persisted across re-runs).
 
-The corollary: **never leave orphans**. If the script started 3 child processes, all 3 must die when the user hits Ctrl+C. Pid-array tracking + group-kill handles this — the alternative (`pkill -f vite`) is fragile in both directions: it kills too few (`pitfalls.md §P9`) and it can kill **too many, starting with the shell running it**, because `-f` matches your own wrapper's command line (`§P9a`).
+The corollary: **never leave orphans**. If the script started 3 child processes, all 3 must die when the user hits Ctrl+C. Pid-array tracking + group-kill handles this, if `$!` really is the group: the background subshell must `exec setsid <cmd>`. In `( setsid npm run dev | sed … ) &`, `$!` is the subshell, the group kill misses and `npm` survives (`pitfalls.md` §P10). The alternative (`pkill -f vite`) is fragile in both directions: it kills too few (`pitfalls.md §P9`) and it can kill **too many, starting with the shell running it**, because `-f` matches your own wrapper's command line (`§P9a`).
 
 ### 6. Two port strategies, picked by ownership
 
@@ -152,9 +152,12 @@ These are the recurring traps in real stacks. Read `references/pitfalls.md` for 
 - **Zitadel persists `externalDomain` on first init**. Changing IPs requires `docker compose down -v`. Detect drift via state file; refuse to start with a wrong-domain volume; require an explicit `--reset` flag.
 - **`PUT /oidc_config` returns `400 COMMAND-1m88i "No changes"`** when the bootstrap re-runs with identical config. Wrap the bootstrap step in a guard that catches this and treats it as no-op.
 - **Backend rate limiters are too tight for dev**: a render storm in StrictMode plus React Query refetches blows past 120 req/min easily. Temporarily set `RATE_LIMIT_PER_MINUTE=0` in dev (and document it).
-- **CRLF `.env` on Windows/WSL** silently appends `\r` to every value read with `grep|cut` — `docker exec "$name\r"` fails with `No such container` and the healthcheck times out while every log line *looks* correct. Read `.env` values through a `tr -d '\r'` helper (§P18).
+- **CRLF `.env` on Windows/WSL** silently appends `\r` to every value read with `grep|cut` — `docker exec "$name\r"` fails with `No such container` and the healthcheck times out while every log line *looks* correct. Read `.env` values through a helper that strips `\r` and one pair of surrounding quotes: Vite's `loadEnv` drops the `'…'` of `KEY='value'`, `cut` keeps it (§P18).
 - **`node_modules` built on another platform** (repo carried Windows↔WSL) makes Vite/swc/esbuild crash with `Failed to load native binding` — the platform-specific optional binary is missing. Re-install inside the target OS; the launcher can warn when `@swc/core` has no `core-*` sibling (§P19).
 - **`yarn` resolves to the wrong binary**: Corepack isn't enabled by default (so there's no `yarn` on `PATH`), and `apt install yarn` installs Debian's `cmdtest` impostor (`Parsing scenario file …`). Resolve the package manager Corepack-aware and validate it's genuine; `corepack enable` shadows the impostor (§P20).
+- **A launcher ending in a bare `wait` outlives a dead service**: it waits for every child, so it "hangs". End in `wait -n -p gone "${PIDS[@]}"` (bash ≥ 5.1), name the one that exited and let the EXIT trap stop the rest; `kill -0` on the groups right after `wait -n` races with the exiting group (§P17).
+- **Check the launcher's own ports before anything slow** (containers, migrations, a build): a busy port then stops it in a fraction of a second, not after the whole boot (§P17).
+- **State has the scope of its resource**: a container or volume with a fixed name is one per machine, so its generated credentials go to per-user state (`${XDG_STATE_HOME:-$HOME/.local/state}/…`), not into the checkout, or a second worktree is told to `--reset` everyone's database (`references/idempotency-and-state.md`).
 - **PowerShell ANSI color output** needs `$PSStyle.OutputRendering = 'Ansi'` on PS 7.x or `Enable-VTMode` shim on 5.1. The PowerShell template handles this in its preamble.
 
 ## References — when to read what
@@ -186,3 +189,5 @@ Substitute placeholders by detection results from Phase 1; cut entire `<<#IF …
 ## Closing the loop
 
 After generating the script, ask the user to **run it once** in their environment and report any rough edges. The first real run is where stack-detection misses surface (a port already in use, an env var the user has locally that the script overwrites, a bootstrap script that needs a flag the skill didn't infer). Iterate based on that feedback before declaring done.
+
+To test Ctrl+C yourself, run the script in a pseudo-terminal and send it `^C`. `./dev.sh &` plus `kill -INT` proves nothing: a background job of a non-interactive bash ignores SIGINT, so the trap never runs (`pitfalls.md` §P21).

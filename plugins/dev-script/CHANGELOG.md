@@ -1,5 +1,41 @@
 # Changelog — `dev-script`
 
+## [0.7.0] — 2026-12-16
+
+### O launcher encerra o que sobe, e o teste do Ctrl+C mede o script
+
+Seis lições do teste ao vivo de um launcher novo, cada uma medida num modelo mínimo antes de entrar aqui.
+
+- **O P10 estava errado, e o template deixava órfãos.** Em `( cd X; setsid npm run dev | sed … ) &`, o `$!` é o
+  subshell, que fica no grupo do launcher: o `kill -- -$!` falha, o `kill $!` só mata o subshell, e o `npm` sobrevive
+  na sessão dele, longe também do Ctrl+C. O `kill_port` da execução seguinte escondia o órfão. Agora o subshell faz
+  `exec setsid <cmd>` dentro de um `start_group`, a saída vai prefixada por substituição de processo que ignora o
+  SIGINT, e o launcher confere `pgid == $!`. Medido: PID = PGID = SID, e os netos no grupo.
+- **Um cleanup só, pelo trap de EXIT.** `trap cleanup EXIT SIGINT SIGTERM` rodava o cleanup duas vezes num Ctrl+C
+  (dois "Stopped."). Agora o INT e o TERM saem com 130 e 143 pelo trap de EXIT. O cleanup espera os grupos sumirem
+  (até 40 × 0,25 s) antes do `kill -KILL`.
+- **O fim é `wait -n -p`, e não `wait`.** O `wait` simples deixava o launcher de pé com um serviço morto. O
+  `kill -0` nos grupos logo depois do `wait -n` dizia "vivo" em 4 de 5 rodadas, porque o grupo que perdeu o líder
+  ainda tinha processos saindo. O template exige bash ≥ 5.1 (itens `ll` e `q` da seção 5.1 do `NEWS` do bash) e diz
+  isso numa frase.
+- **As portas antes de tudo que é lento.** Conferir as portas antes do banco levou a parada numa porta ocupada de
+  9 s para 0,16 s, sem nada iniciado. No template, o bloco das portas passou para antes dos containers.
+- **O `read_env` tira um par de aspas.** O `KEY='valor'` chegava ao launcher com as aspas, e o `loadEnv` do Vite
+  7.3.6 as tira: o emissor OIDC e o `NODE_EXTRA_CA_CERTS` quebravam só no launcher. Uma chave que falta continua vazia
+  sob `set -euo pipefail` (medido em dez casos).
+- **O estado tem o escopo do recurso.** Um container ou volume de nome fixo é um por máquina, e as senhas dele num
+  `.dev/` do checkout faziam o segundo worktree receber um `--reset` que apaga o banco de todos. Elas vão para
+  `${XDG_STATE_HOME:-$HOME/.local/state}/<projeto>-dev/`. O Compose sem nome fixo continua por diretório (medido
+  com o Compose 5.0.1).
+- **P21, novo:** o Ctrl+C se testa num pseudo-terminal. Com `./dev.sh &` e `kill -INT`, o job em segundo plano de um
+  bash não interativo ignora o SIGINT e o trap não roda. O P21 traz um driver de pty curto, testado com o launcher do template.
+
+O `shellcheck` do template com os marcadores trocados caiu de três achados para dois, os mesmos de antes (`CYAN`
+sem uso e o `A && B || C` do `kill_port`), com o SC2317 do cleanup desligado porque ele roda pelo trap.
+
+Dívida que fica: o `kill_port` do template ainda mata dono alheio, contra o princípio 6 do próprio `SKILL.md`; o
+smoke do Codex em `docs/codex/smokes.json` ainda é da 0.6.0.
+
 ## [0.6.3] — 2026-11-05
 
 ### Apelidos de projeto saem do texto
