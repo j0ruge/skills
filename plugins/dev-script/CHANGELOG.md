@@ -1,5 +1,21 @@
 # Changelog — `dev-script`
 
+## [0.7.1] — 2026-12-16
+
+### O fim do launcher acha o serviço que morreu antes dele
+
+- **O `wait -n -p` da 0.7.0 não achava o serviço que já tinha saído.** O `wait -n` espera o *próximo* filho a sair,
+  e o filho que saiu enquanto o launcher rodava `sleep` ou `curl` o bash já colheu: o `wait -n -p` responde
+  "no such job" e espera os outros. É o próprio caso do P17. Um Vite com `--strictPort` numa porta ocupada sai durante
+  o `sleep 2` antes do resumo. Com o fim do template da 0.7.0, o launcher esperou o backend e depois o culpou
+  (`Backend exited (code 0)`). O achado veio da revisão do Codex num `dev.sh` gerado por esta skill noutro repo
+  (um P2), e foi reproduzido no bloco final do template, no bash 5.2.21.
+- **Agora o fim é um laço de `kill -0` no PID líder de cada serviço,** uma vez por segundo, e `wait "$pid"` devolve o
+  código que o bash guardou. Com o mesmo teste, o template nomeou `Frontend exited (code 1)` em 6 ms. Num pty, o `^C`
+  deu um "Stopped." só, com 130. O `kill -0` no grupo continua fora, porque dizia "vivo" em 4 de 5 rodadas.
+- **Sai a exigência de bash ≥ 5.1.** Ela existia só por causa do `wait -n -p`. Saíram do template o teste de
+  versão e, do `bash-patterns.md`, o parágrafo e o bloco que o explicavam.
+
 ## [0.7.0] — 2026-12-16
 
 ### O launcher encerra o que sobe, e o teste do Ctrl+C mede o script

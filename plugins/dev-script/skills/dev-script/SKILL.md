@@ -1,7 +1,7 @@
 ---
 name: dev-script
 metadata:
-  version: 0.7.0
+  version: 0.7.1
 description: "Generates idempotent dev.sh / dev.ps1 launchers for the current stack — Compose orchestration, healthchecks, two-strategy port handling (find-next-free for foreign-owned ports, kill-and-reclaim for own orphans), HTTPS-on-LAN via mkcert+Caddy, boot-time sanity check, Windows↔WSL migration guards. Triggers — dev script, single-command dev, mkcert, kill port, port discovery, script hangs, CRLF .env, native binding error."
 ---
 
@@ -155,7 +155,7 @@ These are the recurring traps in real stacks. Read `references/pitfalls.md` for 
 - **CRLF `.env` on Windows/WSL** silently appends `\r` to every value read with `grep|cut` — `docker exec "$name\r"` fails with `No such container` and the healthcheck times out while every log line *looks* correct. Read `.env` values through a helper that strips `\r` and one pair of surrounding quotes: Vite's `loadEnv` drops the `'…'` of `KEY='value'`, `cut` keeps it (§P18).
 - **`node_modules` built on another platform** (repo carried Windows↔WSL) makes Vite/swc/esbuild crash with `Failed to load native binding` — the platform-specific optional binary is missing. Re-install inside the target OS; the launcher can warn when `@swc/core` has no `core-*` sibling (§P19).
 - **`yarn` resolves to the wrong binary**: Corepack isn't enabled by default (so there's no `yarn` on `PATH`), and `apt install yarn` installs Debian's `cmdtest` impostor (`Parsing scenario file …`). Resolve the package manager Corepack-aware and validate it's genuine; `corepack enable` shadows the impostor (§P20).
-- **A launcher ending in a bare `wait` outlives a dead service**: it waits for every child, so it "hangs". End in `wait -n -p gone "${PIDS[@]}"` (bash ≥ 5.1), name the one that exited and let the EXIT trap stop the rest; `kill -0` on the groups right after `wait -n` races with the exiting group (§P17).
+- **A launcher ending in a bare `wait` outlives a dead service**: it waits for every child, so it "hangs". `wait -n` misses a service that died before the call (bash reaped it: `no such job`). End in a loop asking `kill -0` about each leader PID, not its group, then `wait "$pid"` for the code; the EXIT trap stops the rest (§P17).
 - **Check the launcher's own ports before anything slow** (containers, migrations, a build): a busy port then stops it in a fraction of a second, not after the whole boot (§P17).
 - **State has the scope of its resource**: a container or volume with a fixed name is one per machine, so its generated credentials go to per-user state (`${XDG_STATE_HOME:-$HOME/.local/state}/…`), not into the checkout, or a second worktree is told to `--reset` everyone's database (`references/idempotency-and-state.md`).
 - **PowerShell ANSI color output** needs `$PSStyle.OutputRendering = 'Ansi'` on PS 7.x or `Enable-VTMode` shim on 5.1. The PowerShell template handles this in its preamble.

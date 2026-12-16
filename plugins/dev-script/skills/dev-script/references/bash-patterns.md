@@ -553,23 +553,25 @@ echo -e "${GREEN}=============================================${NC}"
 echo ""
 
 # The first service to exit ends the launcher, and says which one; the EXIT trap stops the rest.
+gone=''
+while [[ -z "$gone" ]]; do
+  for pid in "${PIDS[@]}"; do
+    if ! kill -0 "$pid" 2>/dev/null; then gone="$pid"; break; fi
+  done
+  [[ -n "$gone" ]] || sleep 1
+done
 set +e
-wait -n -p gone "${PIDS[@]}"
+wait "$gone"
 code=$?
 set -e
 for i in "${!PIDS[@]}"; do
-  if [[ "${PIDS[$i]}" == "${gone:-}" ]]; then log_error "${NAMES[$i]} exited (code $code) — stopping the rest"; fi
+  if [[ "${PIDS[$i]}" == "$gone" ]]; then log_error "${NAMES[$i]} exited (code $code) — stopping the rest"; fi
 done
 exit 1
 ```
 
-The end keeps the launcher in the foreground while the services run (without it, the script exits at once and the cleanup kills everything) and ends it as soon as one of them dies. A bare `wait` does only the first half: it waits for *every* child, so with the frontend dead and the backend alive the launcher just sits there (`pitfalls.md` §P17). `wait -n` returns at the first exit and `-p` names it. Finding the dead one afterwards with `kill -0 -- "-$pgid"` is a race: the exiting group still has members for a moment, and the check said "alive" in 4 of 5 runs of a minimal model. Ctrl+C interrupts the `wait` with a status above 128, and the INT trap exits 130 before the loop runs.
+The end keeps the launcher in the foreground while the services run (without it, the script exits at once and the cleanup kills everything) and ends it as soon as one of them dies. A bare `wait` does only the first half: it waits for *every* child, so with the frontend dead and the backend alive the launcher just sits there (`pitfalls.md` §P17).
 
-`wait -n` with a list of PIDs and `wait -p` arrived in bash 5.1 (items `ll` and `q` of the 5.1 section of bash's `NEWS`). Check the version at the top of the script, so an older bash stops with a sentence instead of an option error:
+`wait -n` does not end it either, when the service died before the call. It waits for the *next* child to exit, and bash already reaped the one that exited while the launcher ran `sleep` or `curl`: `wait -n -p gone <pids…>` prints `no such job` for it and keeps waiting for the others. Measured on 16/12/2026 (bash 5.2.21) with the end of the 0.7.0 template: a frontend failing on a busy port during the `sleep 2` before the summary left the launcher waiting for the backend, which it then blamed (`Backend exited (code 0)`).
 
-```bash
-if ((BASH_VERSINFO[0] < 5 || (BASH_VERSINFO[0] == 5 && BASH_VERSINFO[1] < 1))); then
-  echo "dev.sh needs bash >= 5.1 for wait -n -p (found $BASH_VERSION)" >&2
-  exit 1
-fi
-```
+So the loop asks `kill -0` about each **leader PID** once a second, and that also finds the service that died before the loop. Not about the group: right after the leader exits, `kill -0 -- "-$pgid"` still found members on their way out in 4 of 5 runs of a minimal model. Once the leader is gone, `wait "$pid"` returns the status bash saved for it. With the loop, the same run named `Frontend exited (code 1)` in 6 ms. Ctrl+C lands while the loop runs `sleep 1`: the INT trap exits 130, and the EXIT trap cleans up once (measured in a pty, `pitfalls.md` §P21). The 0.7.0 template checked for bash ≥ 5.1 only because of `wait -n -p` (items `ll` and `q` of the 5.1 section of bash's `NEWS`), and the check left with it.

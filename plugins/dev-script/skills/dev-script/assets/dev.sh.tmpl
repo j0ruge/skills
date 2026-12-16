@@ -1,10 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# The launcher ends in `wait -n -p` (bash >= 5.1): see the end of the file.
-if ((BASH_VERSINFO[0] < 5 || (BASH_VERSINFO[0] == 5 && BASH_VERSINFO[1] < 1))); then
-  echo "dev.sh needs bash >= 5.1 for wait -n -p (found $BASH_VERSION)" >&2
-  exit 1
-fi
 
 # =============================================================================
 # <<PROJECT_NAME>> — local dev launcher
@@ -423,13 +418,22 @@ echo -e "${GREEN}=============================================${NC}"
 echo ""
 
 # The first service to exit ends the launcher, and says which one; the EXIT trap stops the rest.
-# A bare `wait` would keep it up with one service dead. Don't find the dead one with `kill -0` on the
-# groups: right after `wait -n`, the exiting group still has members (pitfalls.md §P17).
+# A bare `wait` would keep it up with one service dead, and `wait -n` misses a service that exited
+# before the call (Vite on a busy port, during the `sleep` above): bash already reaped it, answers
+# "no such job" and waits for the others. So ask `kill -0` about each leader PID, not its group, which
+# still has members on their way out (pitfalls.md §P17); `wait "$pid"` returns the status bash saved.
+gone=''
+while [[ -z "$gone" ]]; do
+  for pid in "${PIDS[@]}"; do
+    if ! kill -0 "$pid" 2>/dev/null; then gone="$pid"; break; fi
+  done
+  [[ -n "$gone" ]] || sleep 1
+done
 set +e
-wait -n -p gone "${PIDS[@]}"
+wait "$gone"
 code=$?
 set -e
 for i in "${!PIDS[@]}"; do
-  if [[ "${PIDS[$i]}" == "${gone:-}" ]]; then log_error "${NAMES[$i]} exited (code $code) — stopping the rest"; fi
+  if [[ "${PIDS[$i]}" == "$gone" ]]; then log_error "${NAMES[$i]} exited (code $code) — stopping the rest"; fi
 done
 exit 1
