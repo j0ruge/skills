@@ -113,18 +113,6 @@
       "category": "development"
     },
     {
-      "name": "env-docs-sync",
-      "source": {
-        "source": "local",
-        "path": "./plugins/env-docs-sync"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "development"
-    },
-    {
       "name": "executar-task",
       "source": {
         "source": "local",
