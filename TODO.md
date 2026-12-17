@@ -236,6 +236,15 @@ seção. Análise longa mora em `docs/`, e o item aponta com `Fonte:`.
   Fonte: `docs/handoffs/20261127-retrofit-watch-050/20-handoff-exec.md` — descoberto por
   `sdd-executor` na missão `20261127-retrofit-watch-050` (2026-11-28)
 
+### Refatoração de skills
+
+- [ ] **Preservar os contratos de entrada ao consolidar skills** —
+  `plugins/skill-quality-audit/skills/skill-refactoring/SKILL.md:102` (`Prova antes de remover`) —
+  um trecho compartilhado pode coexistir com gatilhos, saídas e passagens para execução distintos.
+  Direção: comparar os blocos comuns, mapear o comportamento próprio de cada entrada e verificar,
+  por cada entrada, o acesso ao conteúdo comum e a preservação do comportamento específico.
+  Fonte: comparação literal e leitura de dois fluxos de planejamento — descoberto por `auditoria` (2026-12-16)
+
 ## Decidido — não reabrir
 <!-- sdd:decided -->
 
