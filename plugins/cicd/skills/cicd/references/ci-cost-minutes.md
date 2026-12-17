@@ -235,6 +235,30 @@ Falha de lint/formatação descoberta no CI custa o run inteiro. Rodar `lint`, `
 typecheck antes do push elimina essas execuções. É a alavanca de maior retorno por esforço quando o
 histórico mostra várias execuções seguidas falhando no mesmo passo barato.
 
+🔴 **Gate local verde não impede o run: o push no head de um PR aberto dispara o CI inteiro.** Com
+`on.pull_request` no `ci.yml`, cada push no branch que é head de um PR aberto para um branch do
+gatilho gera um `pull_request` `synchronize`. Conta também o `gh pr merge` de um PR filho cuja base é
+esse branch: o merge é um push nele. Medido num repo privado com jobs em `ubuntu-latest`: o merge do
+filho e, depois, um commit de correção dispararam dois runs, ~21 min e ~13 min cobrados (o segundo
+cancelado com `gh run cancel`), com o gate local já verde. Medido em 17/12/2026, somando os jobs
+de `/actions/runs/<id>/jobs` com o arredondamento ao minuto do §1.
+
+A prevenção, pela página *Skipping workflow runs* da documentação do GitHub, ainda **não medida** num
+push:
+
+- `[skip ci]`, `[ci skip]`, `[no ci]`, `[skip actions]` ou `[actions skip]` na mensagem do commit do
+  push, ou do commit HEAD do PR, pula os workflows de `push` e `pull_request`. Não pula
+  `pull_request_target`. Alternativa: o trailer `skip-checks: true`, no fim da mensagem.
+- O marcador vai só nos commits empurrados para o branch do PR. O merge no branch protegido entra
+  por merge commit, com a mensagem padrão e sem o marcador: num squash ou rebase, a mensagem do
+  commit marcado vira a do branch de destino e pula o gatilho `push:` que roda o gate no merge
+  (lição 44).
+- O commit de merge do `gh pr merge` é escrito pelo GitHub. Para ele levar a instrução, passe-a em
+  `--subject` ou `--body`. Esse commit é novo: o gate local não o testou, então rode o gate nele antes
+  de pular o CI.
+- Pela mesma doc, o check de um workflow pulado fica `Pending`, e um PR que exige esse check fica
+  bloqueado até um commit sem a instrução. Confira na branch protection do alvo antes de adotar.
+
 ---
 
 ## 4. O que NÃO economiza (e parece que sim)
@@ -435,5 +459,6 @@ fine-grained, só do repositório, com `Contents: read` e `Commit statuses: writ
 - [ ] Há job em macOS/Windows (multiplicador 10x/2x)?
 - [ ] O cache tem entradas ativas, ou está expirando entre execuções?
 - [ ] Falhas repetidas de lint/format no histórico sugerem gate local ausente?
+- [ ] Vou dar push (ou `gh pr merge` de um PR filho) no head de um PR aberto com o gate local já verde nesse commit? `[skip ci]` só nos commits do branch do PR, merge no branch protegido por merge commit sem o marcador, conferindo os checks obrigatórios (§3e)
 - [ ] Antes de migrar um job para self-hosted, passei o pré-voo de `self-hosted-job-migration.md`?
 - [ ] Se um job "falhou" em ~3s sem steps e sem runner: conferi as **annotations** antes de culpar o código? (§5)

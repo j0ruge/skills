@@ -2,6 +2,14 @@
 
 Formato: [Semantic Versioning](https://semver.org/)
 
+## [2.40.2] — 2026-12-17
+
+### O push no head de um PR aberto roda o CI de novo, com o gate local já verde
+
+Na `ci-cost-minutes.md`, §3e e checklist. A referência dizia que todo commit num PR dispara o CI (§3b, ao tratar de `paths-ignore`), mas não dizia como evitar o run quando o gate local já passou. Num repo privado com `on.pull_request` e jobs em `ubuntu-latest`, o merge de um PR filho no branch head do PR pai e um commit de correção dispararam dois runs (`pull_request` `synchronize`), ~21 e ~13 min cobrados. A seção nova registra a prevenção da doc do GitHub (*Skipping workflow runs*): `[skip ci]` e sinônimos, ou o trailer `skip-checks: true`, que não pulam `pull_request_target`. Também registra que o commit de merge do `gh pr merge` só leva a instrução por `--subject`/`--body` e não passou pelo gate local, e que o check obrigatório pulado fica `Pending` e bloqueia o merge. A prevenção vem da doc e não foi medida num push.
+
+Dívida pré-existente, não consertada aqui: nenhum ERRO ou AVISO no baseline da auditoria (`--claims --desc-budget 0`).
+
 ## [2.40.1] — 2026-11-09
 
 ### O status de commit só é aceito depois do push
