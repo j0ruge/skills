@@ -132,7 +132,13 @@ Um item NÃO PROVADO nunca sai pelo apply: o `--only` com o nome dele sai com rc
   sem o `-T` uma pasta recriada no lugar recebe o item dentro dela.
 - `scratch_apply.py --purge --root <raiz> --older-than <dias>` apaga os lotes mais velhos que isso,
   pela data no nome do lote. É o único passo sem volta. Rode antes com `--dry-run`, mostre a lista e
-  peça uma confirmação só para ele.
+  peça uma confirmação só para ele. Sob cada lote, a lista traz a origem e o motivo de cada item, lidos
+  do `lote.json`: diga ao usuário o que cada lote guarda (um `.superpowers/` de worktree, por exemplo),
+  e não só o tamanho. Lote sem `lote.json` sai marcado; abra-o antes de perguntar.
+- `<dias>` aceita fração, e a idade abaixo de um dia sai em horas. Para apagar só a quarentena antiga
+  do mesmo dia, calcule o corte entre os lotes antigos e os que o apply desta sessão acabou de criar
+  (`0.25` = 6 h) e confira no `--dry-run` que os novos saem como `fica`. O `--older-than 0` apaga
+  também esses, e eles perdem a janela do desfazer.
 
 ## Limites e custo
 

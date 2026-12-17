@@ -604,6 +604,33 @@ class ApplyTest(ScratchCase):
         self.assertFalse(velho.exists())
         self.assertTrue(novo.exists())
 
+    def test_purge_mostra_a_origem_e_o_motivo_do_lote(self):
+        """A lista do --dry-run, que precede a confirmação sem volta, diz o que cada lote guarda."""
+        lote = self.lixeira() / "20200101-000000"
+        (lote / "itens" / "x").mkdir(parents=True)
+        (lote / "lote.json").write_text(json.dumps({"plano": "p", "itens": [
+            {"name": "wt/.superpowers", "origem": "/raiz/wt/.superpowers", "destino": "d",
+             "motivo": "ignorado sem outra cópia do worktree /raiz/wt"}]}), encoding="utf-8")
+        r = self.apply("--purge", "--root", self.root, "--older-than", "7", "--dry-run")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("  /raiz/wt/.superpowers: ignorado sem outra cópia do worktree /raiz/wt", r.stdout)
+        sem = self.lixeira() / "20200102-000000"
+        (sem / "y").mkdir(parents=True)
+        r = self.apply("--purge", "--root", self.root, "--older-than", "7", "--dry-run")
+        self.assertIn("lote 20200102-000000", r.stdout)
+        self.assertIn("sem lote.json", r.stdout)
+
+    def test_purge_com_fracao_de_dia_separa_os_lotes_do_mesmo_dia(self):
+        """O corte em fração de dia segura o lote recém-criado, e a idade abaixo de um dia sai em horas."""
+        antigo = self.lixeira() / time.strftime("%Y%m%d-%H%M%S", time.localtime(time.time() - 3 * 3600))
+        recente = self.lixeira() / time.strftime("%Y%m%d-%H%M%S")
+        (antigo / "a").mkdir(parents=True)
+        (recente / "b").mkdir(parents=True)
+        r = self.apply("--purge", "--root", self.root, "--older-than", "0.0417", "--dry-run")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"faria: apagar lote {antigo.name} (3.0 h,", r.stdout)
+        self.assertIn(f"fica: lote {recente.name} (0.0 h,", r.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2,7 +2,7 @@
 name: git-housekeeping
 description: "Safely deletes merged git branches (local and remote) and their worktrees, and clears session scratch folders (old handoffs, temp dirs). A read-only scan proves each merge and each folder's other copy; only the approved plan runs, with sha leases, a quarantine and confirmations. Triggers — merged branches, branch cleanup, stale worktrees, git housekeeping, prune branches, old handoffs, scratch folders."
 metadata:
-  version: 0.11.0
+  version: 0.12.0
 ---
 
 # git-housekeeping
@@ -88,7 +88,7 @@ em `scratch.py`, da mesma forma.
 | `apply_plan.py --plan <arquivo> --scope local\|remote [--only <nome>]... [--dry-run]` | Reclassifica cada item `delete` do escopo com os fatos de agora e apaga o que ainda passa. Do worktree, move antes para a quarentena os ignorados `sem outra cópia`. O `--only` restringe aos nomes aprovados, e só ele tira um worktree `SAI SÓ A PEDIDO`. | 0 tudo feito; 1 algo recusado; 2 plano inválido ou `--only` fora do plano |
 | `scratch_scan.py --root <pasta> --repo <repo>... --plan <arquivo>` | Classifica cada entrada da pasta de rascunho, grava o plano e imprime o relatório. Não move nada. | 0 ok; 2 raiz inválida, plano dentro dela ou `--repo` que não é repo |
 | `scratch_apply.py --plan <arquivo> [--only <nome>]... [--dry-run]` | Reconfere e move para a quarentena o que sai; o handoff só com `--only`. | 0 tudo feito; 1 algo recusado; 2 plano inválido ou `--only` fora do que pode sair |
-| `scratch_apply.py --purge --root <pasta> --older-than <dias> [--dry-run]` | Apaga os lotes da quarentena mais velhos que isso. É o único passo sem volta. | 0 |
+| `scratch_apply.py --purge --root <pasta> --older-than <dias> [--dry-run]` | Apaga os lotes da quarentena mais velhos que isso (`<dias>` aceita fração) e lista a origem e o motivo de cada item. É o único passo sem volta. | 0 |
 
 ## Fluxo (um repo)
 

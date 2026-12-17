@@ -6,7 +6,8 @@
 com um `desfazer:` por item. Antes de mover, reconfere: o caminho dentro da raiz sem link no meio, o
 tipo, o conteúdo (arquivos, bytes, mtime), o processo dentro, a citação nova e, no clone, a limpeza.
 `scratch_apply.py --purge --root <raiz> --older-than <dias> [--dry-run]` apaga os lotes da quarentena
-mais velhos que isso: é o único passo sem volta.
+mais velhos que isso (aceita fração de dia), e lista a origem e o motivo de cada item do lote: é o
+único passo sem volta.
 rc 0 tudo feito; 1 algum item recusado; 2 plano ou uso inválido (`--only` fora do que pode sair).
 """
 from __future__ import annotations
@@ -172,6 +173,17 @@ def apply(args) -> int:
     return 1 if failed else 0
 
 
+def _conteudo(path: str) -> list:
+    """O que o lote guarda, do `lote.json`: uma linha `  <origem>: <motivo>` por item."""
+    try:
+        itens = json.loads(Path(path, "lote.json").read_text(encoding="utf-8")).get("itens", [])
+        return [f"  {i.get('origem', i.get('name', '?'))}: {i.get('motivo', 'sem motivo')}" for i in itens]
+    except FileNotFoundError:
+        return ["  (sem lote.json: abra o lote antes de confirmar)"]
+    except (OSError, ValueError, AttributeError) as e:
+        return [f"  (lote.json ilegível: {e})"]
+
+
 def purge(args) -> int:
     """Apaga os lotes da quarentena mais velhos que `--older-than` dias (pelo nome do lote)."""
     root = os.path.realpath(os.path.expanduser(args.root))
@@ -191,14 +203,18 @@ def purge(args) -> int:
             continue
         idade = (now - time.mktime(time.strptime(m.group(1), "%Y%m%d-%H%M%S"))) / 86400
         files, kb, _size, _newest = scratch.conta(path)
-        desc = f"lote {name} ({idade:.0f} dia(s), {files} arquivo(s), {mb(kb)})"
+        quando = f"{idade * 24:.1f} h" if idade < 1 else f"{idade:.0f} dia(s)"
+        desc = f"lote {name} ({quando}, {files} arquivo(s), {mb(kb)})"
         if idade < args.older_than:
             print(f"fica: {desc}")
-        elif args.dry_run:
+            continue
+        itens = _conteudo(path)
+        if args.dry_run:
             print(f"faria: apagar {desc}")
         else:
             shutil.rmtree(path)
             print(f"apagado: {desc}")
+        print("\n".join(itens))
     if not args.dry_run and not os.listdir(lix):
         os.rmdir(lix)
     return 0
@@ -213,7 +229,7 @@ def main(argv=None) -> int:
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--purge", action="store_true", help="apaga os lotes velhos da quarentena")
     ap.add_argument("--root", help="a raiz, com --purge")
-    ap.add_argument("--older-than", type=float, help="idade mínima do lote, em dias, com --purge")
+    ap.add_argument("--older-than", type=float, help="idade mínima do lote, em dias, com --purge; aceita fração (0.25 = 6 h)")
     args = ap.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(errors="replace")

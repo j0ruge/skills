@@ -1,5 +1,26 @@
 # Changelog — `git-housekeeping`
 
+## [0.12.0] — 2026-12-16
+
+### O purge diz o que cada lote guarda, e a quarentena do mesmo dia se separa por horas
+
+Nasceu de um purge de quarentena. O `--dry-run`, cuja lista a skill manda mostrar antes da
+confirmação do único passo sem volta, trazia só o nome, a idade, os arquivos e o tamanho de cada lote.
+Um lote de 1,4 GB era o `.superpowers/` de um worktree, e só a leitura do `lote.json` à mão mostrou
+isso. Na mesma limpeza, todos os lotes eram do dia: o `--older-than 0` que o pedido sugeria apagaria
+também os lotes que o apply acabara de criar, e o dry-run mostrava todos como `0 dia(s)`.
+
+- **O quê (conteúdo):** sob cada lote que o purge apagaria (ou apagou), uma linha por item com a origem
+  e o motivo, lidos do `lote.json`. Lote sem `lote.json` sai marcado, e um ilegível diz o erro. A
+  reference manda dizer ao usuário o que cada lote guarda antes da pergunta.
+- **O quê (fração de dia):** a idade abaixo de um dia sai em horas (`3.0 h`), e o `--help`, o `SKILL.md` e
+  a reference dizem que `--older-than` aceita fração. A reference ensina o corte entre os lotes antigos
+  e os novos, conferido no dry-run, no lugar do `--older-than 0`.
+- **Por quê assim:** a origem e o motivo já estavam no `lote.json`; faltava o purge mostrá-los. O
+  `--older-than` já era `float`; faltava a saída e a doc deixarem a fração visível.
+- **Teste:** dois casos novos em `tests/test_scratch.py`, que falharam antes da correção e passam
+  depois, com os quatro mutantes da correção mortos.
+
 ## [0.11.0] — 2026-12-16
 
 ### A branch levada por cherry-pick sai por patch-id, e o worktree do Windows visto do WSL fica
