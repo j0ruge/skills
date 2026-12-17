@@ -85,6 +85,14 @@ env -u HERMES_HOME HOME="$FRIO" python3 "$SQA/scripts/audit_skill_quality.py" \
 Para testar a própria `skill-quality-audit` fria, copiar `SQA` e chamar o script da cópia com
 `--family`: irmãs ausentes precisam sair como `[SKIP]` com `rc=0`.
 
+3. Texto preso a um harness: o teste frio pega o script, não a prosa, e o B4 só reconhece
+   `~/.hermes` e `$HERMES_HOME`. Releia as linhas novas contra o campo `platforms` de
+   `.claude-plugin/plugin.json` (sem plugin, contra os harnesses para onde a skill será copiada):
+   instrução que só um harness cumpre (um diretório, uma ferramenta, um prefixo com o nome dele)
+   vira termo genérico ou exemplo marcado ("no Hermes, …"). Medido em 2026-12-17: o probe da
+   fase 5 nasceu com `dir=<scratch do Hermes>` num plugin `claude-code`, `cursor` e `codex`; o
+   `--family` deu 0 erro e 0 aviso antes e depois, e só a revisão do diff viu.
+
 ## Fase 5: verificação final
 
 ```bash
@@ -99,6 +107,35 @@ find "$ALVO" -type f -exec sha256sum {} + | sort -k2 | diff "$BASE/hashes.txt" -
 - Releitura adversarial: afirmação sem sensor, reference órfã, loop entre skills, dependência
   oculta de irmã, instrução que edita sem autorização.
 - Arquivos alterados dentro da allowlist: `git status --short` ou a comparação de hashes.
+
+### Probe focado de procedimento documentado
+
+Use este fluxo quando uma mudança em instruções executáveis precisa de prova além da auditoria
+estrutural. O probe não escreve na skill auditada: o que ele cria fica fora dela e sai no fim, e
+a comparação de hashes desta fase roda depois dele, para provar que o alvo ficou intocado.
+
+1. Extraia e execute o bloco exato do README/reference no diretório de trabalho documentado e
+   com o interpretador selecionado; prefira fixture, sandbox, `--dry-run` ou destino read-only.
+   Se esse diretório for a própria skill, rode numa cópia dela, como no teste frio da fase 4.
+   Não execute uma mutação externa só para validar um exemplo.
+2. Se precisar de um script de asserção, crie-o como arquivo temporário no diretório de rascunho
+   da sessão (o scratchpad que o harness der; sem ele, um `mktemp -d` só seu), com um prefixo
+   próprio. Em Python: `tempfile.mkstemp(prefix="sqa-verify-", suffix=".py", dir=<rascunho>)`,
+   que devolve o descritor aberto e o caminho. O script chama o bloco documentado, não uma
+   reconstrução feita de memória, e confere o resultado observável.
+3. Exercite um caso válido e um caso negativo/limite relevante. Registre comando, `rc`, esperado
+   versus observado e se o fluxo chegou ao alvo. Chegou só quando aparece algo que apenas o
+   bloco-alvo produz (uma linha de saída, um arquivo, um efeito no fixture); o `rc=0` do probe
+   sozinho não prova que o bloco rodou.
+4. Apague somente o que o probe criou, cada item pelo caminho exato: o arquivo (em Python, num
+   `finally`, depois de fechar o descritor), a cópia da skill, se houve, e por último o diretório
+   do `mktemp -d`. Confirme que sumiram; não limpe por glob amplo.
+5. Relate como **verificação focada ad hoc**. Isso não substitui a suíte canônica, lint, build
+   ou auditoria completa; execute e reporte esses gates separadamente quando existirem.
+
+Se extração, parser ou setup do probe falhar antes de executar o alvo, classifique como falha do
+verificador; corrija-o e repita, com no máximo 2 correções do probe (3 execuções no total).
+Depois disso, relate o que resta. Não conclua que o artefato falhou sem ter exercitado seu caminho.
 
 ## Modo reparo
 

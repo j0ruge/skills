@@ -1,5 +1,16 @@
 # Changelog — skill-quality-audit
 
+## [0.10.0] — 2026-12-17
+
+### `skill-quality-audit` 0.8.0: probe focado de procedimento documentado
+
+A verificação final ganha um procedimento para mudança em exemplo de comando ou procedimento:
+executar o bloco documentado exato em condições seguras, com script de asserção temporário no
+rascunho da sessão, e tratar a falha antes do alvo como falha do verificador. A fase 4 passa a
+reler o texto novo contra o `platforms` do plugin, porque o texto do probe nasceu preso a um
+harness (`dir=<scratch do Hermes>`) num plugin `claude-code`, `cursor` e `codex`, com o auditor
+em 0 erro e 0 aviso. Detalhe no CHANGELOG próprio da skill. Nenhum script mudou.
+
 ## [0.9.1] — 2026-10-22
 
 Distribuição individual no catálogo Codex após instalação isolada, descoberta e smoke seguro de entrada dos workflows. Conteúdo canônico compartilhado com Claude Code/Cursor. O auditor reconhece Codex com conjunto próprio vazio de campos extras; a interseção não aceita campos exclusivos de outros hosts. Requisitos e limites em `docs/codex/compatibility.md` na raiz do marketplace.

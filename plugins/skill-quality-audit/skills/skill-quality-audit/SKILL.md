@@ -4,7 +4,7 @@ description: "Audita Agent Skills: spec, autocontenção, claims e tamanho. Port
 compatibility: Python 3 só com biblioteca padrão (testes OK em 3.11.15 e 3.12.3 em 2026-09-23). Gates externos opcionais, skills-ref (ou uvx) e um gate local audit-skill.sh do autor.
 metadata:
   author: JorUge
-  version: "0.7.0"
+  version: "0.8.0"
   hermes:
     tags:
       - skills
@@ -79,10 +79,17 @@ que cada check (A1 a G2, F1 a F4) prova e o que não prova, leia `references/che
    `SKILL.md`. Decide: skill `skill-refactoring`.
 4. **Integração e portabilidade.** Vínculos em `metadata.hermes.related_skills` (check E1) e
    teste frio: copiar a skill sozinha para um diretório temporário e rodar o script de lá com
-   `env -u HERMES_HOME` (com a variável definida, o script acha as irmãs do harness real).
+   `env -u HERMES_HOME` (com a variável definida, o script acha as irmãs do harness real). O
+   texto novo se relê contra o campo `platforms` do `plugin.json`: o teste frio e o auditor não
+   pegam prosa que só um harness cumpre.
 5. **Verificação final.** Rodar de novo tudo da fase 1, comparar com o baseline, separar dívida
    pré-existente de regressão nova, validar scripts alterados no interpretador real (`--help`,
-   caso válido, caso inválido), releitura adversarial e relatório.
+   caso válido, caso inválido), releitura adversarial e relatório. Para mudanças em exemplos de
+   comandos ou procedimentos, executar o bloco documentado exato em condições seguras; se usar
+   um probe temporário, classificá-lo como verificação ad hoc e não como suíte. Falha do probe
+   antes de chegar ao alvo é falha do verificador: corrigi-lo e repetir (no máximo 2 correções,
+   3 execuções) antes de atribuir defeito ao artefato. Procedimento detalhado:
+   `references/fluxo-completo.md` § Probe focado de procedimento documentado.
 
 Comandos, entradas, saídas e o checklist para cada fase quando a irmã não está no harness:
 `references/fluxo-completo.md`.

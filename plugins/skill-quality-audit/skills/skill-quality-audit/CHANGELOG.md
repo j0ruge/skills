@@ -1,5 +1,31 @@
 # Changelog: skill-quality-audit
 
+## [0.8.0] - 2026-12-17 - probe focado de procedimento documentado e prosa contra `platforms`
+
+**Motivação:** a fase 5 só mandava rodar script alterado (`--help`, caso válido, caso inválido).
+Um exemplo de comando ou um procedimento mudado numa reference ficava sem prova além da auditoria
+estrutural, e uma falha do próprio verificador podia ser lida como defeito da skill. O texto que
+trouxe o probe ficou pendente no checkout desde 2026-11-20, e a revisão do diff, antes de entrar,
+achou nele `dir=<scratch do Hermes>` e o prefixo `hermes-verify-`. O plugin declara `claude-code`,
+`cursor` e `codex`, e o `--family` dava 0 erro e 0 aviso antes e depois: o B4 só reconhece
+`~/.hermes` e `$HERMES_HOME`, e o teste frio olha o script, não a prosa.
+
+**O que foi feito:**
+
+- **Fase 5:** `references/fluxo-completo.md` ganha § *Probe focado de procedimento documentado*:
+  executar o bloco exato em condições seguras, script de asserção temporário no rascunho da sessão
+  (o scratchpad do harness; sem ele, um `mktemp -d`), caso válido e negativo, limpeza só do que
+  o probe criou, relato como verificação focada ad hoc. O probe não escreve na skill auditada:
+  roda numa cópia quando o diretório documentado é ela, e a comparação de hashes vem depois dele.
+  Falha antes de chegar ao alvo é falha do verificador, com no máximo 2 correções do probe
+  (3 execuções). O `SKILL.md` resume a regra e aponta a seção pelo nome exato.
+- **Fase 4:** item 3, reler as linhas novas contra o campo `platforms` de
+  `.claude-plugin/plugin.json` (sem plugin, os harnesses de destino), com o caso acima. Uma frase
+  no `SKILL.md`.
+- Nenhum script mudou: os testes estruturais e o `--family` são os mesmos de antes.
+
+**Como reverter:** `git revert` do commit que traz esta entrada.
+
 ## [0.7.0] - 2026-10-20 - campo de topo aceito quando toda plataforma do plugin o lê
 
 **Motivação:** a `release` 2.0.0 (Claude Code e Cursor) põe `disable-model-invocation: true` no
