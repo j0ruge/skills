@@ -2,6 +2,33 @@
 
 Formato: [Semantic Versioning](https://semver.org/)
 
+## [2.30.4] — 2026-12-18
+
+### O escopo da rodada de verificação sem e-mail, e o mutante no código movido
+
+Patch: duas lições de uma série de rodadas com a skill (codereview 2.30.3), sem mudar gatilho.
+
+- **Os identificadores sem endereço de e-mail** (`scripts/prose_units.py`, `_EMAIL_RE`). Numa
+  re-review, a função `identifiers` pôs no campo `identifiers` do `PROSE_SCOPE` os endereços das contas que uma
+  regra do projeto cita entre crases, e o `verification-round.md` leva esse campo ao prompt de cada
+  verificador. Uma guarda de privacidade recusou o passo que montava as unidades dos verificadores, e
+  a rodada parou antes de lançá-los. Com o escopo gerado de novo sem os endereços, os quatro
+  verificadores fecharam com `END_OF_VERIFICATION`, e nenhum precisou de endereço para conferir uma
+  frase. Agora o trecho entre crases que contém um endereço sai da lista. O domínio pede letras no
+  fim, então a versão de pacote (nome, arroba e número) e o `@types/node` seguem.
+- **O mutante também no ramo movido** (`references/configuration.md`, *The tests a fix adds get no
+  agent*). A regra pedia um mutante por guarda que a correção acrescenta. Uma correção que só moveu
+  o filtro de uma consulta para outro arquivo, para caber no teto de tamanho, não acrescentou guarda,
+  e um mutante no ramo movido passou na suíte de integração inteira (56/56): os testes de rota usavam
+  um dublê em memória com o filtro escrito à parte. Agora a regra pede também um mutante por ramo de
+  código que a correção move ou extrai.
+- **Testes**: `test_identificadores_sem_endereco_de_email` (`tests/test_prose_units.py`) e
+  `TestMutanteNoCodigoMovido` (`tests/test_prose_contract.py`), vistos vermelhos antes da correção.
+  Cada parte da correção, desfeita, deixa o teste vermelho (quatro mutantes).
+
+Dívida pré-existente, que este patch não trata: o C1 (`SKILL.md` com 21.427 chars) e o C2 (a
+cadeia `configuration.md` → `verification-round.md`/`verify-agent.md`) do baseline.
+
 ## [2.30.3] — 2026-12-04
 
 ### Um Bucket A `none` traz o chamador de cada símbolo novo

@@ -760,9 +760,14 @@ and when the user asks for rounds until a grade. These decide whether the rounds
 - **The tests a fix adds get no agent, unless they are contract tests.** On a full review Phase B
   sends TESTS only on a test-quality focus, or as `TESTS (contract)` when they read repo files by
   path (runtime-routing.md), so the round after a fix grades Test Coverage on test files nobody
-  read. Back that grade with one mutant per guard the fix added, run against its tests (*Reproduce
-  between rounds*; 6.12, *One case for two guards*), and give the mutant count in the Test Coverage
-  row. Measured 2026-10-17: round 2 diffed 14 new test files (788 lines) and launched no agent for
+  read. Back that grade with one mutant per guard the fix added, and per branch of code it moved or extracted
+  (to fit a size cap, say), run against its tests (*Reproduce between rounds*; 6.12, *One case for
+  two guards*), and give the mutant count in the Test Coverage row. A move adds no guard, so nothing else asks
+  whether a test reaches the moved branch. Measured 2026-12-18: a fix moved a query's filter out of
+  a 556-line adapter; a mutant that changed one status in the moved branch passed the whole
+  integration suite (56/56), because the route tests used an in-memory double with its own copy of
+  the filter, and one new integration case killed six mutants of that branch. Measured 2026-10-17:
+  round 2 diffed 14 new test files (788 lines) and launched no agent for
   them; the 24 mutants run after round 1's fixes and the 12 after round 2's, all killed, were what
   the two A grades stood on. A mutant killed on one machine proves the guard there only. When the
   test builds the defect from what an installed tool prints, confirm the tool prints it on each

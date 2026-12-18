@@ -184,6 +184,18 @@ class TestComentarioETipo(RepoTemporario):
         linhas = ["o `Foo.Bar` chama o `X` e o `Foo.Bar` de novo", "velha `Baz.Qux`"]
         self.assertEqual(prose_units.identifiers(linhas, [1]), ["Foo.Bar"])
 
+    def test_identificadores_sem_endereco_de_email(self):
+        """O endereço entre crases ia para o prompt do verificador, e uma guarda de privacidade recusou
+        o passo que monta as unidades: a rodada parou antes dos verificadores. Pacote com escopo e
+        versão de pacote seguem, porque não são endereço."""
+        # Montados por partes, para nenhum endereço inteiro ficar no fonte.
+        arroba = "@"
+        endereco = "pessoa.teste" + arroba + "example.com"
+        versao = "pkg" + arroba + "1.2.3"
+        linhas = [f"a conta `{endereco}` tem o papel `app.requester`, o `@types/node` e o "
+                  f"`{versao}`, e `<pessoa{arroba}example.org>`"]
+        self.assertEqual(prose_units.identifiers(linhas, [1]), ["app.requester", "@types/node", versao])
+
     # Na dúvida, CODE: um arquivo dado como DOC_ONLY por engano esconde código do revisor.
 
     def test_renomeado_com_comentario_trocado_e_code(self):

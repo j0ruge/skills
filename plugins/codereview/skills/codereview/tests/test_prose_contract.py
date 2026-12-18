@@ -180,5 +180,17 @@ class TestBucketANoneComProva(unittest.TestCase):
         self.assertNotIn("a symbol it lists without a caller `path:line`, or the list missing", t)
 
 
+class TestMutanteNoCodigoMovido(unittest.TestCase):
+    """Uma correção que só moveu um ramo SQL para outro arquivo (o teto de tamanho) não acrescentou
+    guarda, e por isso não ganhou mutante; um mutante no ramo movido passou na suíte de integração
+    inteira. A regra do mutante cobre também o código que a correção move ou extrai."""
+
+    def test_mutante_tambem_no_ramo_movido(self):
+        t = (REF / "configuration.md").read_text(encoding="utf-8")
+        for trecho in ("one mutant per guard the fix added, and per branch of code it moved or extracted",
+                       "A move adds no guard, so nothing else asks"):
+            self.assertIn(trecho, t)
+
+
 if __name__ == "__main__":
     unittest.main()
