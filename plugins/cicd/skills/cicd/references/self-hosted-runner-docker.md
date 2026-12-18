@@ -464,9 +464,33 @@ gh api "/repos/${REPO}/actions/runners" --jq '.runners[] | {name, status, busy}'
 docker ps --format 'table {{.Names}}\t{{.Status}}' | grep -i runner
 
 # 3. Logs do runner que deveria estar online
-docker logs --tail 30 gh-runner 2>&1 | grep -E 'Http response|Not Found|expired|Configuring'
-# `404 Not Found em /actions/runner-registration` confirma token vencido.
+docker logs --tail 30 gh-runner 2>&1 | grep -E 'Http response|Not Found|expired|Configuring|minimum runner version|out of date'
+# `404 Not Found em /actions/runner-registration` SOZINHO não confirma token vencido: leia o
+# que vem em volta (abaixo). Só sem as duas outras causas o 404 é deste §7.
 ```
+
+**O mesmo `404 runner-registration` tem outras duas causas**, e nelas rotacionar o token não
+resolve. O crashloop segue gastando a credencial do operador a cada ciclo:
+
+- **Binário abaixo do piso de registro.** Logo abaixo do 404 vêm `The minimum runner version
+  required to register with GitHub Actions is now <X>` e `ERROR: Your runner version is out of
+  date and can no longer register with GitHub.` Não é o §8: lá o runner registra e só depois é
+  recusado. Aqui ele nunca registra, e por isso nem chega a se auto-atualizar. O conserto é o bump
+  do `FROM` (§8a). O piso sobe com o tempo, e o valor vigente é o da própria linha
+  `minimum runner version` do log. Em 18/12/2026 ela dizia 2.329.0: o runner 2.319.1 ficou
+  em laço com esse 404, e a 2.339.1 registrou e ficou `online` com `RestartCount` 0.
+- **`REPO_URL` de antes de uma transferência ou de um renome do repo.** Com `ACCESS_TOKEN` (PAT),
+  `Obtaining the token of the runner` passa e o 404 vem no registro: o redirect do GitHub atende o
+  git e a API REST, mas não o `POST /actions/runner-registration` do `config.sh`. O sinal: o
+  runner aparece `offline` em `gh api repos/<dono-novo>/<repo-novo>/actions/runners`, porque o
+  registro foi junto com o repo, e o nome antigo resolve para o novo em `gh api repos/<dono-antigo>/<repo-antigo>`.
+  O conserto é trocar o `REPO_URL` no compose do host (e o `git remote set-url` do clone do host)
+  e rodar `docker compose up -d --force-recreate --no-deps <runner>`. Com `EPHEMERAL=true`, o
+  registro `offline` que veio junto não precisou ser apagado: o runner novo se registrou com o
+  mesmo nome.
+
+As duas podem estar empilhadas (§10): trocar o `REPO_URL` foi o que fez aparecer a mensagem
+de versão no 404 seguinte.
 
 **Recovery sem perder o slot do CD em curso** — sequência de **3 passos coordenados**:
 
@@ -663,7 +687,7 @@ O runner **registra e conecta com sucesso** (não é problema de token nem de re
 **Causa**: a imagem (tipicamente `myoung34/github-runner:latest`) foi baixada **uma vez** e nunca re-puxada, **e** `DISABLE_AUTO_UPDATE` está ligado — então o binário não se auto-atualiza e apodrece. O GitHub deprecia versões antigas do runner periodicamente e passa a recusá-las. É o pior-dos-dois: nem refresh de imagem, nem auto-update do binário. (Provável gatilho de origem do offline que depois leva ao §9.)
 
 > **Isolation key — §8 vs §7 vs §9**: os três dão "deploy queued + runner crashloop", mas o log os separa em 3 segundos:
-> - `404 .../actions/runner-registration` + `Not configured` → **§7** (registration token vencido).
+> - `404 .../actions/runner-registration` + `Not configured` → **§7**. É registration token vencido só se o log não traz `ERROR: Your runner version is out of date and can no longer register` (binário abaixo do piso: bump do `FROM`) e se o `REPO_URL` é o do repo atual (repo transferido ou renomeado: trocar a URL). As duas causas estão no fim do ladder do §7.
 > - `registration has been deleted from the server` → **§9** (config stale reaproveitada).
 > - `Runner version vX is deprecated and cannot receive messages` → **§8** (binário velho). Conectou e listou jobs antes de morrer — prova que credencial/registro estão OK.
 >
@@ -1349,7 +1373,7 @@ buildx; o container, não.
 | Build falha em `gpg --dearmor` / `cannot open '/dev/tty'` | §4 (use .asc direto) |
 | Token consumido / "registration token has expired" | §5 (regenerar imediato) |
 | "A runner exists with the same name" / labels antigas mantidas | §6 (DELETE no GH antes) |
-| Deploy queued forever + `gh-runner` Restarting + log com `404 /actions/runner-registration` | §7 (chicken-and-egg) |
+| Deploy queued forever + `gh-runner` Restarting + log com `404 /actions/runner-registration` | §7 (chicken-and-egg). Com `out of date and can no longer register` no log ou repo transferido/renomeado, não é o token: ver o fim do ladder do §7 |
 | Após recovery manual, `compose up` falha com `Container gh-runner Conflict: name already in use` | §7 (use `compose -p <project> up`, não `docker run`) |
 | O §7 já recorreu / quero parar de vez (o recovery não cura) | §7 → Migração ACCESS_TOKEN in-place |
 | `EPHEMERAL:false` não impediu o crashloop de token | §7 (não é mitigação — entrypoint re-registra a cada start; migre p/ ACCESS_TOKEN) |

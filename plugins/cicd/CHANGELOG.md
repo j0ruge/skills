@@ -2,6 +2,19 @@
 
 Formato: [Semantic Versioning](https://semver.org/)
 
+## [2.40.3] — 2026-12-18
+
+### O `404 runner-registration` não é sempre token vencido
+
+Na `self-hosted-runner-docker.md`, fim do ladder do §7, chave de isolamento do §8 e tabela de sintomas, e na linha do `symptom-index.md`. A chave levava todo `404` em `POST /actions/runner-registration` ao §7, que manda rotacionar o token. Num runner conteinerizado com `ACCESS_TOKEN` e `EPHEMERAL=true`, o mesmo 404 veio de duas outras causas, empilhadas, e rotacionar não resolveria nenhuma:
+
+- **`REPO_URL` de antes de uma transferência do repo.** O token de registro saía, porque o redirect do GitHub atende a API REST, mas o POST de registro dava 404, em laço de dezenas de milhares de reinícios. Trocar a URL no compose e recriar o runner mudou a assinatura do log.
+- **Binário abaixo do piso de registro.** Com a URL certa, o 404 passou a trazer `The minimum runner version required to register with GitHub Actions is now 2.329.0` e `ERROR: Your runner version is out of date and can no longer register`. O runner pinado em 2.319.1 nunca registra, então nem se auto-atualiza: não é o §8. O bump do `FROM` para 2.339.1 deixou o runner `online` com `RestartCount` 0.
+
+O §7 agora diz que o 404 sozinho não confirma token vencido, e a chave do §8 descarta as duas causas antes de mandar ao §7.
+
+Dívida pré-existente, não consertada aqui: nenhum ERRO ou AVISO no baseline da auditoria (`--claims --desc-budget 0`).
+
 ## [2.40.2] — 2026-12-17
 
 ### O push no head de um PR aberto roda o CI de novo, com o gate local já verde
