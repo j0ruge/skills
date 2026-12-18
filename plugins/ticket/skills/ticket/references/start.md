@@ -169,11 +169,30 @@
    branch, ignorava. Reproduzido do zero num repo descartável (git 2.43.0).
 
    **Branch que já existe com outro nome** (o trabalho, o planejamento por exemplo,
-   começou antes do ticket): não abra uma segunda branch da base. Renomeie a que
-   existe e traga a base por fast-forward, medindo antes e depois:
+   começou antes do ticket): na branch existente, renomeie para o nome do ticket.
+   O `git branch -m` preserva o upstream. Remova o vínculo se ele for com a base
+   local ou com `origin/${BASE_BRANCH}`, pois um `git pull` sem argumentos
+   continuaria seguindo a base.
 
    ```bash
-   git branch -m <branch-atual> ${BRANCH_PREFIX}-XXX_descricao_curta
+   TICKET_BRANCH="${BRANCH_PREFIX}-XXX_descricao_curta"
+   git rev-parse HEAD
+   git branch -m "$TICKET_BRANCH" &&
+     TICKET_UPSTREAM=$(git for-each-ref --format='%(upstream)' "refs/heads/$TICKET_BRANCH") &&
+     case "$TICKET_UPSTREAM" in
+       "refs/heads/${BASE_BRANCH}"|"refs/remotes/origin/${BASE_BRANCH}")
+         git branch --unset-upstream "$TICKET_BRANCH" ;;
+     esac &&
+     git for-each-ref --format='%(upstream)' "refs/heads/$TICKET_BRANCH" &&
+     git rev-parse HEAD
+   ```
+
+   Confira que os dois SHAs são iguais, o que confirma a preservação dos commits
+   locais. A leitura do upstream deve sair vazia se o vínculo foi removido ou se
+   já estava ausente. Um upstream da branch do ticket deve continuar aparecendo.
+   Só então traga a base por fast-forward, medindo antes e depois.
+
+   ```bash
    git fetch origin -q
    git rev-list --left-right --count HEAD...origin/${BASE_BRANCH}   # ex.: `0	7`
    git merge --ff-only origin/${BASE_BRANCH}

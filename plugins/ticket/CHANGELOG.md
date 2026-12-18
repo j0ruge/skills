@@ -1,5 +1,19 @@
 # Changelog — ticket
 
+## [1.15.1] — 2026-12-17
+
+### Limpeza do upstream herdado ao renomear uma branch
+
+O `start` agora confere o upstream após renomear a branch existente e remove o
+vínculo quando ele aponta para a base. A renomeação preserva a configuração de
+acompanhamento, então um `git pull` sem argumentos ainda seguiria a base. O A8
+reconfere o upstream e o SHA antes do fast-forward. O teste executa a receita em
+repositórios descartáveis, com a base local, a remota, o upstream do ticket e
+uma branch sem upstream, e confirma a preservação dos commits locais.
+
+A auditoria repetiu o aviso A4 e o erro G2 do `argument-hint` no frontmatter,
+dívida preexistente.
+
 ## [1.15.0] — 2026-11-24
 
 ### Projeto novo também por clone, com filtro e board pela API

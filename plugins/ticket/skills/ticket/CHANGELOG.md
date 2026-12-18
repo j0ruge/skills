@@ -4,6 +4,12 @@ Registro por sessão da skill; o changelog **versionado** é `plugins/ticket/CHA
 (a entrada 1.4.0 de 2026-09-03 resume o que está aqui). Cada entrada registra **o que
 mudou e por quê** — a lição que a motivou, não só o diff.
 
+## 2026-12-17 — upstream da branch renomeada (1.15.1)
+
+- O A8 de `references/start.md` remove o upstream quando a branch renomeada
+  herda o acompanhamento da base. A releitura do upstream e do SHA confirma o
+  ajuste e a preservação dos commits antes do fast-forward.
+
 ## 2026-11-10 — a sprint e os pontos de uma issue existente pelo REST (1.14.6)
 
 - Ao abrir um cartão que já existia, a sprint, os pontos e a fixVersion foram gravados num só
