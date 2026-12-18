@@ -89,6 +89,27 @@ That tag survives the pipeline's own cleanup — `docker image prune -f` without
 **dangling** images, and a tagged one is not dangling. Skip it and rollback degrades into "rebuild
 the previous commit and hope", which is not a rollback.
 
+**A promotion that changes the image path leaves the rollback without a target, even with `sha-*`
+tags.** The path changes when the repo is transferred or renamed (the CD builds it from
+`github.repository_owner` or `github.repository`, so the move changes it with no diff in any
+workflow), when the compose points at a new owner, or when the registry changes. A common CD
+rollback captures the `sha-*` of the serving image (`docker image inspect … RepoTags`) and, on
+failure, writes it into `IMAGE_TAG` and runs `docker compose up -d` with the **new** compose: that
+sha exists only under the old path, so the rollback fails with `No such image` on the first deploy
+of the new path, the riskiest one. The Step 4 sensors miss it: nothing under `.github/workflows/`
+changed. Compare `docker inspect <container> --format '{{.Config.Image}}'` with the path the
+promoted compose resolves to, and if they differ, give the serving sha a name under the new path
+before merging, on the deploy host, for each service:
+
+```bash
+ssh <host> 'docker tag <old path>:sha-<serving> <new path>:sha-<serving>'
+ssh <host> 'docker image ls --format "{{.Repository}}:{{.Tag}} {{.ID}}" | grep sha-<serving>'  # one ID per service, under both paths
+```
+
+`compose up -d` uses the local image without a pull, so the tag is enough. Measured on a fixture
+with the pipeline's own capture and rollback steps: `No such image` (rc 1) before the tag, rollback
+up (rc 0) after it.
+
 The third command answers a question people forget to ask: if the promotion
 changes `cd-*.yml`, which pipeline is about to run — the old one or the new one?
 GitHub uses the workflow file **from the pushed commit**, so a change to the

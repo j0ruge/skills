@@ -2,6 +2,25 @@
 
 Formato: [Semantic Versioning](https://semver.org/)
 
+## [3.4.2] — 2026-12-18
+
+### O caminho novo da imagem deixa o rollback sem alvo
+
+**Por quê:** numa promoção real, o caminho da imagem mudou junto com o dono do repositório (transferência,
+com o CD derivando o dono de `github.repository_owner`) e com o compose. O rollback do CD captura o
+`sha-*` da imagem em serviço e o sobe com o compose **novo**, onde aquele sha nunca foi publicado. O
+rollback ficaria sem alvo justamente no primeiro deploy do caminho novo. Os sensores do Step 4 não
+pegam isso, porque nenhum arquivo de workflow muda. A skill só cobria o alvo de rollback da tag móvel.
+
+- **`SKILL.md`, Step 4.** Uma linha nova na tabela de leituras: caminho da imagem mudou → antes do
+  merge, no host do deploy, `docker tag <caminho antigo>:sha-<em serviço> <caminho novo>:sha-<em serviço>`
+  por serviço, conferido pelo mesmo ID no `docker image ls`.
+- **`references/promotion-sensors.md`.** O parágrafo do alvo de rollback ganha o caso do caminho que
+  muda: de onde a mudança vem, como comparar o `Config.Image` em serviço com o caminho do compose
+  promovido e os dois comandos. Conferido numa fixture com os passos de captura e rollback do próprio
+  pipeline: `No such image` (rc 1) antes da tag, rollback no ar (rc 0) depois. Na promoção real o
+  deploy saiu verde, então o rollback em si não foi exercitado lá.
+
 ## [3.4.1] — 2026-11-16
 
 ### O merge que voltou com erro se confere pela base, e a prova pelo bundle segue os chunks carregados sob demanda
