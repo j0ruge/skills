@@ -8,6 +8,81 @@ seção. Análise longa mora em `docs/`, e o item aponta com `Fonte:`.
 ## Aberto
 <!-- sdd:open -->
 
+### Triagem de skills do marketplace
+
+- [ ] **Backup de volume ausente pode produzir arquivo vazio** —
+  `plugins/ansible-docker-backup-restore/skills/ansible-docker-backup-restore/assets/backup-volumes.sh:61`
+  (`docker volume inspect`) — a montagem por nome errado pode criar volume vazio; o asset já inspeciona
+  volumes, portanto não presumir que o defeito esteja nele.
+  Direção: revisar a orientação geral e testar, em fixture isolada, volume ausente, arquivo crítico vazio e
+  caso válido.
+  Fonte: observação operacional histórica (2026-11-13) — descoberto por `auditoria` (2026-12-06)
+
+- [ ] **Investigar async com delegate no Ansible** —
+  `plugins/ansible-docker-backup-restore/skills/ansible-docker-backup-restore/SKILL.md:8`
+  (`Backup e restore`) — uma execução histórica associou o interpretador errado à consulta de tarefa delegada.
+  Direção: reproduzir em fixture isolada, delimitando versão e contexto, antes de recomendar configuração
+  específica; não generalizar.
+  Fonte: observação operacional histórica com ansible-core 2.18.18 (2026-11-13) — descoberto por `auditoria`
+  (2026-12-06)
+
+- [ ] **Investigar propriedade numérica no restore de datadir** —
+  `plugins/ansible-docker-backup-restore/skills/ansible-docker-backup-restore/SKILL.md:37`
+  (`tar -xf`) — a necessidade de `--numeric-owner` em hosts com mapeamentos diferentes é hipótese sem prova de restore.
+  Direção: comparar donos e inicialização em restores isolados com e sem a opção antes de propor orientação.
+  Fonte: hipótese de revisão de restore (2026-11-12) — descoberto por `auditoria` (2026-12-06)
+
+- [ ] **Verificar prompt-audit do backup após retrofit 1.6.0** —
+  `plugins/ansible-docker-backup-restore/skills/ansible-docker-backup-restore/SKILL.md:4`
+  (`1.7.1`) — a execução do audit posterior ao retrofit não foi comprovada.
+  Direção: procurar evidência atual e avaliar necessidade antes de executar ou alterar a skill.
+  Fonte: revisão de retrofit (2026-11-12) — descoberto por `auditoria` (2026-12-06)
+
+- [ ] **Isolar estilo da janela do apresentador** —
+  `plugins/html-presentation/skills/html-presentation/assets/deck-template.html:415`
+  (`pnext`) — a classe `.next` do apresentador pode colidir com estilos do deck.
+  Direção: avaliar isolamento e testar CSS concorrente e contraste.
+  Fonte: QA de apresentação (2026-11-16) — descoberto por `auditoria` (2026-12-06)
+
+- [ ] **Revisar leitura de slides diante de comentários** —
+  `plugins/html-presentation/skills/html-presentation/assets/deck-template.html:56`
+  (`data-steps`) — exemplos de tags em comentários podem confundir leitores de slides baseados em regex.
+  Direção: avaliar parser HTML ou mascaramento apropriado com fixture de quatro slides e comentário.
+  Fonte: QA de apresentação (2026-11-16) — descoberto por `auditoria` (2026-12-06)
+
+- [ ] **Investigar notas longas do apresentador** —
+  `plugins/html-presentation/skills/html-presentation/assets/deck-template.html:415`
+  (`pnotes`) — o recorte histórico de notas não foi reproduzido na auditoria.
+  Direção: testar notas curtas e longas, rolagem e teclado em 1366×768 antes de escolher a solução.
+  Fonte: QA de apresentação (2026-11-17) — descoberto por `auditoria` (2026-12-06)
+
+- [ ] **Avaliar marcadores e atualização de PDF** —
+  `plugins/html-presentation/skills/html-presentation/scripts/shoot.sh:2`
+  (`PDF export`) — faltam mecanismos observados para outline e alerta de PDF anterior à fonte.
+  Direção: avaliar implementação portátil e testar marcadores e comparação de datas, sem presumir PDFs reais
+  desatualizados.
+  Fonte: QA de apresentação (2026-11-17) — descoberto por `auditoria` (2026-12-06)
+
+- [ ] **Avaliar fallback do deck sem JavaScript** —
+  `plugins/html-presentation/skills/html-presentation/assets/deck-template.html:39`
+  (`overflow:hidden`) — não foi observado fallback `<noscript>` no template examinado.
+  Direção: testar conteúdo ou mensagem útil com JavaScript desligado e regressão com JavaScript ligado.
+  Fonte: QA de apresentação (2026-11-17) — descoberto por `auditoria` (2026-12-06)
+
+- [ ] **Verificar leitura completa das regras de code review** —
+  `plugins/codereview/skills/codereview/references/detection-passes.md:555`
+  (`6.11`) — houve relato histórico de leitura truncada; sua ocorrência atual e causalidade não foram reproduzidas.
+  Direção: medir cobertura real e testar paginação ou divisão de referência antes de escolher correção.
+  Fonte: revisão histórica de code review (2026-11-19) — descoberto por `auditoria` (2026-12-06)
+
+- [ ] **Investigar calibração de revisão de recibos** —
+  `plugins/codereview/skills/codereview/references/detection-passes.md:555`
+  (`6.11`) — relato histórico sugere distinguir scripts pontuais de suas saídas preservadas; a evidência
+  original não foi localizada na auditoria.
+  Direção: localizar evidência e testar casos com saída suficiente e insuficiente antes de generalizar a
+  regra.
+  Fonte: relato de revisão histórica (2026-11-19) — descoberto por `auditoria` (2026-12-06)
+
 ### Curadoria de terceiros
 
 - [ ] **Criar uma área de skills de terceiros e incorporar o par de QA** —
