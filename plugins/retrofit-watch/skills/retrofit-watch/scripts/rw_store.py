@@ -256,6 +256,21 @@ def _source_lines(path):
     return [line.strip() for line in text.splitlines() if line.strip() and not line.strip().startswith("#")]
 
 
+def _gitdir_owner(cwd, env):
+    """A raiz do repo quando o `cwd` fica dentro do gitdir dele (a sessão aberta em `<repo>/.git`, em
+    2026-12-18): o git lê o repo dali, mas o `--show-toplevel` sai 128, porque o gitdir não tem worktree.
+    Só o gitdir chamado `.git` de um repo não bare tem a pasta-mãe como raiz; o resto (bare, o gitdir de
+    um worktree ligado ou de um submódulo) é None, e segue a regra de sempre."""
+    command = ["git", "-C", str(cwd), "rev-parse", "--is-inside-git-dir", "--is-bare-repository",
+               "--absolute-git-dir"]
+    rc, out = run(command, env=env, stderr=subprocess.DEVNULL)
+    lines = out.splitlines()
+    if rc != 0 or len(lines) != 3 or lines[:2] != ["true", "false"]:
+        return None
+    gitdir = Path(lines[2])
+    return gitdir.parent if gitdir.is_absolute() and gitdir.name == ".git" else None
+
+
 def _session_project(cwd, env):
     """O nome e o `origin` do repo do projeto da sessão (spec 5.6). O `cwd` que sumiu, ou que não fica em
     repo nenhum, é nada. Com o `rev-parse` fora do rc 0 e um `.git` no `cwd` ou num pai (o `_gone`, o
@@ -275,6 +290,9 @@ def _session_project(cwd, env):
     # Um caminho com NUL não existe em sistema nenhum (o `os.stat` levantaria ValueError).
     if "\0" in str(cwd):
         return []
+    owner = _gitdir_owner(cwd, env)
+    if owner is not None:
+        return _session_project(owner, env)
     # O caminho físico, como o git o vê: o `-C` faz `chdir`, e o git sobe pelo `getcwd` (CR-r1 #2). O
     # `abspath` é só texto: um `cwd` por link simbólico subiria por outros pais.
     start = Path(os.path.realpath(cwd))

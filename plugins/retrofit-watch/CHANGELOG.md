@@ -1,5 +1,17 @@
 # Changelog — retrofit-watch
 
+## [0.6.1] — 2026-12-18
+
+- A sessão aberta dentro do `.git` de um repo (`<repo>/.git`, ou uma pasta abaixo dele) deixa de derrubar
+  o selo. A colheita roda `rev-parse --show-toplevel` no `cwd` do pedido, e dentro do gitdir o git sai
+  128 ("must be run in a work tree"), porque ali não há worktree. Com um `.git` no pai, a colheita
+  recusava o projeto como um que não lê, e todo `seal` da sessão saía com rc 2. Em 2026-12-18, dois lotes
+  seguidos (`cicd` e `deploy`) ficaram segurados por `executor-falhou` com o commit pronto.
+- Agora, quando o `rev-parse` diz que o `cwd` está dentro do gitdir de um repo não bare e o gitdir se
+  chama `.git`, o projeto da sessão é a pasta-mãe dele. O repo bare, o gitdir de um worktree ligado ou de
+  um submódulo e o `gitfile` quebrado seguem a regra de antes.
+- 1 teste novo, que falhava antes da mudança com o erro do selo.
+
 ## [0.6.0] — 2026-12-04
 
 - A porta tira o worktree e o ramo do lote da loja depois de publicá-lo com rc 0. Antes, cada lote
