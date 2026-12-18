@@ -1,7 +1,7 @@
 ---
 name: zitadel-idp
 metadata:
-  version: 0.27.1
+  version: 0.28.0
 description: "Self-hosted Zitadel v4 OIDC field guide — a numbered quirk catalogue, working docker-compose and an idempotent TypeScript bootstrap. High-friction traps: FirstInstance env placement, JWT/JWKS over self-signed HTTPS, `--tlsMode external` and the console's mixed-content `Failed to fetch`, v2.66→v4, API v1→v2, silent-renew, 401 storms, UI language from the `locale` claim. Triggers — zitadel, oidc self-hosted, JWKS, masterkey, v2.66→v4, tlsMode external, pre-cutover check, locale claim."
 ---
 
@@ -123,6 +123,7 @@ These bite first-time Zitadel integrators consistently. One line per quirk; the 
 61. The projection-suffix discovery can return two generations (`users13` next to `users14`), and the older one is frozen since the upgrade; `projections.current_states` says which one is live.
 62. Self-registration is on by default (`allowRegister`): with no SMTP the person is stuck on the code screen, the account lands in the instance's default org out of an org-scoped PAT's sight, and SMTP must wait for that decision; org registration is a second key (`disallowPublicOrgRegistration`), and a closed person page still answers `200`.
 63. Deactivating a machine user kills its PATs for good: the Console still lists them, reactivating does not revive them (`401 Errors.Token.Invalid (AUTH-7fs1e)`), and each batch needs a new PAT.
+64. A backend that only reads grants needs a project member with `PROJECT_OWNER_VIEWER`, not `ORG_OWNER`; prove it with `/auth/v1/permissions/zitadel/me/_search` and a same-`roleKeys` `PUT` (`403 AUTH-5mWD2`).
 
 ## Migration v2.66 → v4 + API v2
 
