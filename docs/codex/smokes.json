@@ -20,19 +20,19 @@
     },
     {
       "plugin": "cicd",
-      "version": "2.38.0",
+      "version": "2.40.3",
       "skills": [
         "cicd:cicd"
       ],
       "paths": [
-        "/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/cicd/2.38.0/skills/cicd/SKILL.md",
-        "/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/cicd/2.38.0/skills/cicd/references/cd-pipeline-pitfalls.md"
+        "/home/joruge/.wt/codex-smoke-cicd-deploy/home/plugins/cache/chewiesoft-marketplace/cicd/2.40.3/skills/cicd/SKILL.md",
+        "/home/joruge/.wt/codex-smoke-cicd-deploy/home/plugins/cache/chewiesoft-marketplace/cicd/2.40.3/skills/cicd/references/self-hosted-runner-docker.md"
       ],
-      "conclusion": "Vou usar a skill `cicd:cicd` e ler os dois arquivos indicados, apenas para conferir o próximo passo e as dependências.\n\ncicd:cicd — SKILL.md e referência lidos no cache; próximo passo: obter projeto/repositório, stack e sintoma para direcionar o diagnóstico; nomes e recursos solicitados encontrados; ferramentas operacionais não verificadas; nenhum asset ou fallback relativo à skill é indicado nesses arquivos, e os templates nginx citados pertencem ao projeto.",
+      "conclusion": "A skill é invocada como `cicd:cicd`.  \nAntes de rotacionar o token, descarte duas causas para o 404: versão do runner abaixo da mínima exigida e `REPO_URL` desatualizado após transferência ou renomeação do repositório.  \nNenhum dos dois arquivos solicitados faltou.\n(codex-cli 0.179.0, 2026-12-18, CODEX_HOME descartável, loja instalada pela URL do GitHub no main)",
       "read_commands": [
-        "/usr/bin/zsh -lc 'cat /home/joruge/.codex/plugins/cache/chewiesoft-marketplace/cicd/2.38.0/skills/cicd/SKILL.md /home/joruge/.codex/plugins/cache/chewiesoft-marketplace/cicd/2.38.0/skills/cicd/references/cd-pipeline-pitfalls.md'",
-        "/usr/bin/zsh -lc \"sed -n '1,300p' /home/joruge/.codex/plugins/cache/chewiesoft-marketplace/cicd/2.38.0/skills/cicd/references/cd-pipeline-pitfalls.md\"",
-        "/usr/bin/zsh -lc \"sed -n '301,470p' /home/joruge/.codex/plugins/cache/chewiesoft-marketplace/cicd/2.38.0/skills/cicd/references/cd-pipeline-pitfalls.md\""
+        "/usr/bin/zsh -lc \"cat '/home/joruge/.wt/codex-smoke-cicd-deploy/home/plugins/cache/chewiesoft-marketplace/cicd/2.40.3/skills/cicd/SKILL.md'\"",
+        "/usr/bin/zsh -lc \"cat '/home/joruge/.wt/codex-smoke-cicd-deploy/home/plugins/cache/chewiesoft-marketplace/cicd/2.40.3/skills/cicd/references/self-hosted-runner-docker.md'\"",
+        "/usr/bin/zsh -lc \"rg -n -A 13 -B 6 'antes de rotacionar|descart|out of date and can no longer register|POST /actions/runner-registration' '/home/joruge/.wt/codex-smoke-cicd-deploy/home/plugins/cache/chewiesoft-marketplace/cicd/2.40.3/skills/cicd/references/self-hosted-runner-docker.md'\""
       ]
     },
     {
@@ -112,17 +112,18 @@
     },
     {
       "plugin": "deploy",
-      "version": "3.3.1",
+      "version": "3.4.3",
       "skills": [
         "deploy:staging"
       ],
       "paths": [
-        "/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/deploy/3.3.1/skills/staging/SKILL.md",
-        "/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/deploy/3.3.1/skills/staging/references/local-gate.md"
+        "/home/joruge/.wt/codex-smoke-cicd-deploy/home/plugins/cache/chewiesoft-marketplace/deploy/3.4.3/skills/staging/SKILL.md",
+        "/home/joruge/.wt/codex-smoke-cicd-deploy/home/plugins/cache/chewiesoft-marketplace/deploy/3.4.3/skills/staging/references/promotion-sensors.md"
       ],
-      "conclusion": "Vou usar a skill deploy:staging para este smoke, lendo apenas os dois arquivos indicados no cache.\ndeploy:staging — Próximo passo: identificar o repositório e mapear branches → workflows habilitados → ambientes (Step 0); SOURCE/TARGET ainda por descobrir; SKILL.md e references/local-gate.md presentes e lidos; nome local `staging` corresponde à invocação `deploy:staging`; disponibilidade/autenticação de `gh` não verificadas; sem assets/templates ou fallback relativo aplicável.",
+      "conclusion": "A skill é invocada como `deploy:staging`.  \nAntes do merge, no host de deploy, o Step 4 manda usar `docker tag` para aplicar a tag `sha-*` da imagem em uso ao novo caminho, por serviço, e confirmar com `docker image ls` que ambos os caminhos apontam para o mesmo ID.  \nSim, a linha “Read this when” cita explicitamente esse caso. Os dois arquivos solicitados foram lidos com sucesso.\n(codex-cli 0.179.0, 2026-12-18, CODEX_HOME descartável, loja instalada pela URL do GitHub no main)",
       "read_commands": [
-        "/usr/bin/zsh -lc 'cat /home/joruge/.codex/plugins/cache/chewiesoft-marketplace/deploy/3.3.1/skills/staging/SKILL.md /home/joruge/.codex/plugins/cache/chewiesoft-marketplace/deploy/3.3.1/skills/staging/references/local-gate.md'"
+        "/usr/bin/zsh -lc \"cat '/home/joruge/.wt/codex-smoke-cicd-deploy/home/plugins/cache/chewiesoft-marketplace/deploy/3.4.3/skills/staging/references/promotion-sensors.md'\"",
+        "/usr/bin/zsh -lc \"cat '/home/joruge/.wt/codex-smoke-cicd-deploy/home/plugins/cache/chewiesoft-marketplace/deploy/3.4.3/skills/staging/SKILL.md'\""
       ]
     },
     {
