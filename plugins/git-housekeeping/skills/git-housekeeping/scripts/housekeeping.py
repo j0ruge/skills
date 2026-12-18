@@ -587,7 +587,8 @@ def _reflog_proof(facts: Facts, name: str) -> tuple:
 def _classify_local_base(facts: Facts, b: LocalBranch) -> Item:
     """A decisão de uma branch local sem contar os worktrees ligados (eles entram em classify)."""
     on_remote = b.upstream_name if b.upstream_remote == facts.remote else ""
-    if on_remote == facts.default and b.name != facts.default:
+    tracks_default = on_remote == facts.default and b.name != facts.default
+    if tracks_default:
         on_remote = ""  # `worktree add -b X <wt> origin/main` rastreia a default: não faz de X a default
     remote_name = on_remote or b.name
 
@@ -615,7 +616,7 @@ def _classify_local_base(facts: Facts, b: LocalBranch) -> Item:
                 reason += ", e os que o reflog guarda fora dela têm igual nela por patch-id"
         elif why:
             reason = why
-    if (decision != "delete" and not b.upstream_remote
+    if (decision != "delete" and (not b.upstream_remote or tracks_default)
             and not is_ancestor(facts.repo, b.sha, facts.default_sha)
             and _same_patch_in_default(facts, b.sha)):
         # O cherry-pick leva o conteúdo para a default com outro sha: a ancestralidade não o vê.

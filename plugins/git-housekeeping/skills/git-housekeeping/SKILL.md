@@ -2,7 +2,7 @@
 name: git-housekeeping
 description: "Safely deletes merged git branches (local and remote) and their worktrees, and clears session scratch folders (old handoffs, temp dirs). A read-only scan proves each merge and each folder's other copy; only the approved plan runs, with sha leases, a quarantine and confirmations. Triggers — merged branches, branch cleanup, stale worktrees, git housekeeping, prune branches, old handoffs, scratch folders."
 metadata:
-  version: 0.12.0
+  version: 0.12.1
 ---
 
 # git-housekeeping
@@ -36,7 +36,9 @@ foram medidos no git 2.43.0 em 2026-10-20, num repo descartável.
 - A branch local sem upstream cujos commits entraram na default por cherry-pick tem a ponta fora da
   default, e saía em `FICA` como `trabalho só local`. O mesmo `git cherry <default> <ponta>` só com
   `-` a tira com a evidência `patch-id`. Medido em 2026-12-16: uma branch assim foi apagada à mão,
-  sem a reconferência do apply.
+  sem a reconferência do apply. Vale também para a que rastreia a própria default (o
+  `worktree add -b X <wt> origin/main`): em 2026-12-18, um ramo de lote levado por cherry-pick ficava
+  em `FICA` como `não mergeada`, com o worktree junto.
 - No WSL, o git do Linux não resolve o caminho `J:/...` que o git do Windows grava no worktree de
   um repo em `/mnt/<letra>`, e lista o worktree como `prunable` com a pasta viva. Esse worktree
   fica em `FICA` (`caminho do Windows`): limpe-o pelo `git.exe`. Sem a regra, em 2026-12-16, o

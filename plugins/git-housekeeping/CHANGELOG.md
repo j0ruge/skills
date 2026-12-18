@@ -1,5 +1,25 @@
 # Changelog — `git-housekeeping`
 
+## [0.12.1] — 2026-12-18
+
+### A branch que rastreia a default também sai por patch-id depois do cherry-pick
+
+Nasceu de uma limpeza da loja. O `analyze.py` deixou em `FICA`, como `não mergeada`, um ramo de lote
+criado por `git worktree add -b X <wt> origin/main` cujo único commit entrou na `main` por
+cherry-pick: o `git cherry origin/main <ponta>` dava só `-`, e o diff era idêntico ao do commit na
+`main`. O worktree dele ficou junto. A prova por patch-id da 0.11.0 exigia a branch sem upstream, e
+esse ramo rastreia a `main`.
+
+- **O quê:** a regra do patch-id vale também para a branch cujo upstream é a própria default, a que o
+  código já tratava como sem remota própria. A branch que rastreia outra remota continua de fora: a
+  prova dela é a da remota.
+- **Por quê assim:** a branch que rastreia a default não tem remota própria que prove alguma coisa, e
+  a regra da branch só local vale para ela. Os ramos de lote do `retrofit-watch` e os worktrees de
+  retrofit nascem assim. O lote segurado que o dono resolve por cherry-pick ficava preso para sempre,
+  e a única saída era apagar à mão, sem a reconferência do apply.
+- **Teste:** `tests/test_cherry_pick_rastreando_a_default.py`, que falhou antes da correção (2 de 4)
+  e passa depois.
+
 ## [0.12.0] — 2026-12-16
 
 ### O purge diz o que cada lote guarda, e a quarentena do mesmo dia se separa por horas
