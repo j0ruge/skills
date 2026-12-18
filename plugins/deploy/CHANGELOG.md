@@ -2,6 +2,19 @@
 
 Formato: [Semantic Versioning](https://semver.org/)
 
+## [3.4.3] — 2026-12-18
+
+### A reference cita o caso do caminho da imagem logo no topo
+
+**Por quê:** na 3.4.2, o caso entrou na tabela do Step 4 e num parágrafo de
+`references/promotion-sensors.md`, mas a linha *Read this when…* do topo dessa reference não o
+listava. Quem abre a reference pelo topo não via o caso. A observação veio do revisor independente da
+retro que publicou a 3.4.2.
+
+**O quê:** a linha *Read this when…* de `references/promotion-sensors.md` passa a incluir a promoção
+que muda o caminho da imagem (repo transferido ou renomeado, novo owner ou registry). Nenhuma regra
+nova.
+
 ## [3.4.2] — 2026-12-18
 
 ### O caminho novo da imagem deixa o rollback sem alvo

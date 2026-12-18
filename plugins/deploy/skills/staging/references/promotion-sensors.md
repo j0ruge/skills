@@ -1,6 +1,6 @@
 # Promotion sensors: what moves, and does it move the pipeline? (Step 4 in full)
 
-Read this when any Step 4 sensor is non-empty, when the promotion PR conflicts with nothing to reconcile, when the backlog is long, before pushing a promotion whose pipeline only publishes a mobile image tag, or when the promotion carries a migration that adds a constraint.
+Read this when any Step 4 sensor is non-empty, when the promotion PR conflicts with nothing to reconcile, when the backlog is long, before pushing a promotion whose pipeline only publishes a mobile image tag, when the promotion changes the image path (repo transferred or renamed, new owner or registry), or when the promotion carries a migration that adds a constraint.
 
 ### Step 4 — Sensors: what moves, and does it move the pipeline itself?
 
