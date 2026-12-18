@@ -254,9 +254,8 @@
      não quer pontuar.
    - Sprint: mostrar sprints ativas para escolha, ou usar sprint corrente. **Se o dev não informar sprint, perguntar explicitamente:** "Quer adicionar à sprint atual?" — não pular silenciosamente.
    - **fixVersion** (rótulo de release, ex.: `0.8.0`): perguntar sempre que o
-     projeto versione releases. Liste o que existe e proponha o próximo número,
-     em vez de pedir do nada — ver `campos.md` §fixVersion, que
-     traz o detalhe que morde: **`acli` e MCP são cegos nesse campo**, e a flag
+     projeto versione releases. Liste as versões do projeto pelo REST
+     (`campos.md` §fixVersion) e proponha a próxima versão. A flag
      `released` no Jira **não é sensor de release** (é metadado marcado à mão,
      que atrasa em relação ao mundo). Quem sabe se lançou é o repo:
      `origin/main` + a versão no `package.json`.
@@ -318,12 +317,11 @@
    gravado em arquivo e a varredura de marks antes do POST estão em `campos.md`
    §Criar a issue numa chamada só (o SKILL.md roteia).
 
-4. **Confirmar que a issue nasceu completa** — cada campo pelo sensor que o
-   enxerga (é literalmente diferente por campo):
+4. **Confirmar que a issue nasceu completa** com a releitura do A6. Para
+   conferir `fixVersions` pelo conector, siga `campos.md` §fixVersion.
 
    ```bash
-   # Um GET só: o REST lê os cinco campos, e o fixVersion SÓ ele lê
-   # (o `acli view --json` devolve [] mesmo com o campo gravado).
+   # Releitura conjunta pelo REST.
    curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" \
      "$JIRA_BASE_URL/rest/api/3/issue/${PROJECT}-XXX?fields=status,assignee,fixVersions,customfield_10016,customfield_10020"
    ```
@@ -332,8 +330,8 @@
    não está indexada, e `sprint in openSprints()` volta vazia com a sprint já
    gravada (`campos.md` §Conferir que gravou).
 
-   Se algum campo não veio como pedido, dizer isso ao dev — o cartão está no
-   backlog ou sem rótulo de release. Não reportar sucesso sem essa releitura.
+   Avise o dev se a releitura mostrar um valor diferente ou deixar um campo
+   sem confirmação. Só reporte sucesso depois de confirmar os campos pedidos.
 
 5. **Criar branch Git:**
 

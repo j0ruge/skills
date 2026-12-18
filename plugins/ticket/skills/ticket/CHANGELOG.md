@@ -4,6 +4,12 @@ Registro por sessão da skill; o changelog **versionado** é `plugins/ticket/CHA
 (a entrada 1.4.0 de 2026-09-03 resume o que está aqui). Cada entrada registra **o que
 mudou e por quê** — a lição que a motivou, não só o diff.
 
+## 2026-12-18 — releitura de fixVersion no Codex (1.15.2)
+
+- A referência de campos ensina a reler a versão da issue pelo conector
+  Atlassian do Codex, com GET REST se o campo não aparecer. A consulta que
+  omitiu o campo também tinha uma lista de campos diferente.
+
 ## 2026-12-17 — upstream da branch renomeada (1.15.1)
 
 - O A8 de `references/start.md` remove o upstream quando a branch renomeada

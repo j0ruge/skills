@@ -1,5 +1,18 @@
 # Changelog — ticket
 
+## [1.15.2] — 2026-12-18
+
+### Releitura de `fixVersions` no conector Atlassian do Codex
+
+Em 2026-12-17, uma consulta com `view: "evidence"` e `fixVersions` entre os
+campos pedidos omitiu o campo. A releitura da mesma issue com `view: "full"` e
+`fields: ["fixVersions", "status"]` trouxe o ID e o nome. A skill registra a
+consulta completa e mantém o GET REST para confirmar o campo quando ele não
+aparece na releitura. Os campos pedidos também variaram entre as consultas.
+
+A auditoria repetiu o aviso A4 e o erro G2 do `argument-hint` no frontmatter,
+dívida preexistente.
+
 ## [1.15.1] — 2026-12-17
 
 ### Limpeza do upstream herdado ao renomear uma branch
