@@ -2,6 +2,24 @@
 
 Formato: [Semantic Versioning](https://semver.org/)
 
+## [2.30.5] — 2026-12-18
+
+### "A branch inteira" vale para a primeira rodada, e a rodada cheia repetida pede o dono
+
+Patch: uma lição de uma série "até nota A" (codereview 2.30.4), sem mudar gatilho.
+
+- **A série por nota revisa a branch inteira uma vez** (`references/configuration.md`, *Re-review
+  rounds*). Um `/goal` pedia "nota A em todas as linhas, na branch inteira", e o Stop hook dele
+  recusou o A da rodada 4, que cobria só as correções. A sessão obedeceu ao hook e repetiu rodadas
+  cheias: agentes novos sobre os mesmos arquivos acham MEDIUMs novos a cada vez, alguns já
+  refutados, e a condição não converge. A rodada 19 (158 arquivos, 47 agentes por arquivo e a
+  varredura) custou uns 7,6M de tokens de subagente e deu B. O dono parou a série depois de metade
+  do plano semanal num dia. Agora, depois da primeira rodada, só o delta (`base=`). Quando uma
+  condição recusa o fechamento por falta de rodada cheia, a sessão para e pergunta com o custo
+  medido (a soma dos `subagent_tokens` das notificações). O bullet não cita reference nenhuma, para
+  não somar ao C2 que já existia. O `SKILL.md` só muda a versão, porque já passa dos 20 mil chars
+  (C1, dívida anterior).
+
 ## [2.30.4] — 2026-12-18
 
 ### O escopo da rodada de verificação sem e-mail, e o mutante no código movido

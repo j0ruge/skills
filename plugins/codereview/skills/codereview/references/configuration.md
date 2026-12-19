@@ -530,6 +530,19 @@ and when the user asks for rounds until a grade. These decide whether the rounds
   suite, codereview 2.28.5): round 1 gave about 15 MEDIUM and the pre-scan row of detection-passes.md
   6.10, *A base64 image*; rounds 2 and 3 one MEDIUM each, both in the fix of that row; round 4 none,
   with 8 LOW. The series' 14 mutants were all killed.
+- **"The whole branch" sets the first round's range, not every round's.** The rounds after it run on
+  the fixes (`base=`), as above. A condition that will close the series only on an A from a round over
+  the whole branch (a stop hook, a `/goal` evaluator, a literal reading of the request) does not
+  converge: fresh agents over the same files raise new MEDIUM and `behavior` findings every time, some
+  already refuted by an earlier verdict, and each such round pays the whole fan-out again. When a
+  condition like that rejects the close, stop and ask the user, with the measured cost of one full
+  round (the `subagent_tokens` of its task notifications, summed); run another full round only on
+  their answer, never on the hook's word alone. Measured 2026-12-18 (a TypeScript monorepo branch,
+  codereview 2.30.4): round 1, over the whole branch, gave C, and rounds 2 and 3 C and B; round 4, over the fixes
+  only, gave A, and a `/goal` stop hook rejected it for not covering the whole branch. Round 19, over
+  the whole branch (158 files), launched 47 per-file agents and the sweep, at 144,792 to 222,183
+  subagent tokens each, about 7.6M for the round, and graded B on new MEDIUM findings, two of them
+  refuted in round 18. The user stopped the series after it had spent half a week's plan in one day.
 
 - **A prose-only fix gets a verification round, not a full one.** On a re-review, each file
   `scripts/prose_units.py` marks `DOCS` or `DOC_ONLY` with at least one unit goes to a verifier
