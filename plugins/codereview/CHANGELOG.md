@@ -2,6 +2,16 @@
 
 Formato: [Semantic Versioning](https://semver.org/)
 
+## [2.30.6] — 2026-12-19
+
+- A Fase A resolve o link da skill carregada no Codex e compara a versão do alvo com a
+  do ref publicado. Assim, um checkout atrasado aparece no relatório da revisão. Se houver
+  divergência, a orientação é usar uma cópia versionada e verificada da árvore publicada,
+  preservando o checkout compartilhado.
+- A fixture cobre um alvo antigo, uma publicação mais nova e um HEAD local divergente.
+- A auditoria manteve os avisos preexistentes C1 (tamanho do SKILL.md) e C2
+  (referências encadeadas).
+
 ## [2.30.5] — 2026-12-18
 
 ### "A branch inteira" vale para a primeira rodada, e a rodada cheia repetida pede o dono

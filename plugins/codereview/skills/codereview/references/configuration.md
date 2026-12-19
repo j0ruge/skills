@@ -160,8 +160,25 @@ base equals `HEAD`, or when the session runs isolated in a worktree.
 
 ## Stale copy
 
-**Phase A reads the two versions in calls of their own,** plain `grep` with the path spelled out:
-the loaded one, `/usr/bin/grep -m1 '^  version:' {SKILL_DIR}/SKILL.md`, and the install record,
+**Phase A checks the loaded skill and its source in separate calls.**
+
+**Codex.** Resolve the path used by the session and read `metadata.version` from the resolved
+file. Compare it with `metadata.version` in the published skill from the marketplace's release
+commit (or a ref verified against that commit).
+
+```bash
+realpath -e -- "{SKILL_DIR}/SKILL.md"
+git -C "<marketplace repo>" show "<published ref>:plugins/codereview/skills/codereview/SKILL.md"
+```
+
+Record the resolved source and both versions in the Cost footprint. If either read fails,
+say the source comparison was incomplete. When the link targets an outdated checkout, report
+the mismatch and ask the user to point the installation at a versioned copy of that published tree.
+For that repair, use `git archive` on the published plugin tree, verify the extracted copy
+against the tree before repointing the link, and leave the shared checkout untouched.
+
+**Claude Code.** Read the two versions with plain `grep` and the path spelled out: the loaded one,
+`/usr/bin/grep -m1 '^  version:' {SKILL_DIR}/SKILL.md`, and the install record,
 `/usr/bin/grep -B2 -A8 'codereview@' ~/.claude/plugins/installed_plugins.json | /usr/bin/grep -E 'installPath|version'`.
 
 - **Packed into the turn-1 chain, they were lost.** Over 26 `sdd run` REVIEW phases under
