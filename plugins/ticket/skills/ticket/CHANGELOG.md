@@ -4,6 +4,12 @@ Registro por sessão da skill; o changelog **versionado** é `plugins/ticket/CHA
 (a entrada 1.4.0 de 2026-09-03 resume o que está aqui). Cada entrada registra **o que
 mudou e por quê** — a lição que a motivou, não só o diff.
 
+## 2026-12-21 — a carga das credenciais sob `set -u` (1.15.3)
+
+- `references/campos.md` traz o comando de carga para um shell com `set -u`. Uma atribuição de
+  outro serviço no arquivo compartilhado citava uma variável indefinida e parava a carga antes
+  das variáveis do Jira.
+
 ## 2026-12-18 — releitura de fixVersion no Codex (1.15.2)
 
 - A referência de campos ensina a reler a versão da issue pelo conector
