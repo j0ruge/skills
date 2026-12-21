@@ -5,7 +5,7 @@ license: MIT
 disable-model-invocation: true
 metadata:
   author: Matt Pocock
-  version: "0.1.2"
+  version: "0.1.3"
 ---
 
 Write a handoff document summarising the current conversation so a fresh agent can continue the work. Save to the user’s OS temporary directory (`$TMPDIR`, falling back to `/tmp`, or `%TEMP%` on Windows).
@@ -19,6 +19,10 @@ Do not duplicate content already captured in other artifacts (specs, plans, ADRs
 Use absolute local paths, or state the repository or worktree root before giving paths relative to it. Before saving, check that local references resolve from the stated base, not from the handoff's temporary directory.
 
 If the next session must review only part of a change, include the repository or worktree, the exact base and head revisions (or the relevant uncommitted state), and explicit pathspecs or exclusions. Confirm the resulting file list with `git diff --name-only <base> <head> -- <pathspecs>` or the equivalent for uncommitted changes. Carry forward any instruction to review only.
+
+For uncommitted Git work, record the SHA-256 of the scoped diff and include the exact command to repeat from the repository root. For net tracked changes in Bash, enable `set -o pipefail` and run `git diff --binary --no-color --no-ext-diff --no-textconv HEAD -- 'path/to/file' | sha256sum`. Replace the example with the actual quoted pathspecs. For staged changes only, use `--cached HEAD` in place of `HEAD`. For unstaged changes only, omit `HEAD`.
+
+Hash in-scope untracked files separately with `sha256sum -- 'path/to/file'`. Discard output from failed commands. Ask the next session to rerun the checks and inspect any mismatch before relying on the prior review.
 
 For an active run, timestamp the observed state. Pin the last reviewed scope to exact commit SHAs and label any uncommitted file list as work in progress. Include the current owner or run pointer when available. Tell the next session to recheck ownership, HEAD, and the working tree before resuming.
 

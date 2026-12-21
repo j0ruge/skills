@@ -6,6 +6,11 @@
 > `J=$JIRA_BASE_URL/rest/api/3`. Transições, branch base, tipos,
 > sub-issues, vínculos e gotchas gerais do `acli` ficam em `workflow.md` (o
 > SKILL.md roteia).
+>
+> **Sob `set -u`, carregue com `set +u; set -a; . ~/.hermes/.env; set +a; set -u`.** Uma atribuição
+> alheia ao Jira pode citar uma variável indefinida, e a carga para nessa linha. O bash aborta com
+> `unbound variable`. O zsh segue com rc 0 e `JIRA_BASE_URL` vazia, e o `curl` falha sem dizer por quê
+> (medido em 2026-12-21, com um arquivo fictício).
 
 ## Sumário
 

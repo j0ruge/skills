@@ -1,5 +1,21 @@
 # Changelog — ticket
 
+## [1.15.3] — 2026-12-21
+
+### A carga das credenciais REST sob `set -u`
+
+O arquivo compartilhado guarda variáveis de outros serviços. Quando uma delas cita uma variável
+indefinida e o shell está com `set -u`, a carga para nessa linha: o bash aborta com `unbound
+variable`, e o zsh segue com rc 0 e as variáveis do Jira vazias. `references/campos.md` traz o
+comando que suspende o `set -u` só durante a carga, e o `SKILL.md` aponta para ele.
+
+Os comandos de carga dos fluxos ficam como estavam, por extenso. Um ramo de 2026-12-02 os trocava por
+um comentário que remetia ao `SKILL.md`, e o bloco copiado deixaria de carregar as credenciais num
+harness em que cada comando abre um shell novo. `tests/test_rest_env.py` roda o comando documentado e
+a testemunha sem o `set +u`.
+
+A auditoria repetiu o aviso A4 e o erro G2 do `argument-hint` no frontmatter, dívida preexistente.
+
 ## [1.15.2] — 2026-12-18
 
 ### Releitura de `fixVersions` no conector Atlassian do Codex

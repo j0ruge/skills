@@ -2,7 +2,7 @@
 name: todo-to-github-issues
 description: "Mirror an sdd-style TODO.md (`<!-- sdd:open -->` / `<!-- sdd:decided -->`) as GitHub issues, idempotently, re-syncing as the file changes; also audits and fixes an off-standard TODO.md and routes an `ACHADOS-*.md` report to the tracker. Triggers — TODO.md para issues, sincronizar issues do TODO, auditar TODO.md, relatório de achados, ACHADOS, gh issue create em lote."
 metadata:
-  version: 2.9.9
+  version: 2.9.10
   user_invocable: "true"
   argument_description: "plan (padrão) | apply | apply --close-orphans | audit | fix | fix --write"
 ---
@@ -158,8 +158,8 @@ tem linhas próprias (`CREATE closed`, `LINK?`, `COMMENT`, `CLOSE`).
 A chave da issue é só o título: **renomear o título cria uma issue nova e deixa a antiga órfã** (o
 plano marca o par como `RENAME?`), e número que muda vai no corpo, não no título. O porquê de cada
 escolha do script (a chave, o `todo-hash`, o `gh issue list`, o `todo-src`, o corpo literal) está em
-`references/identidade.md`: leia antes de mudar o script, ou quando um corpo de issue sair diferente
-do item.
+`references/identidade.md`: leia antes de mudar o script, se um corpo divergir do item ou se o
+plano avisar `no line permalinks`.
 
 ## Erros comuns
 
@@ -220,7 +220,7 @@ do item.
   e o plano final em `create=0 update=0 orphans=0`).
 - **Editar o corpo à mão sem o link da âncora.** Até a 2.9.3, com `` `arq:N` `` no lugar de
   `` [`arq:N`](…) ``, cada linha deslocada voltava `UPDATE (text)` (kit sdd, #239 e #236, 2026-10-07),
-  e no plano sem permalink (arquivo sujo, `HEAD` fora do remoto) também (2026-11-06). Desde a 2.9.4
+  e no plano sem permalink (arquivo sujo, `HEAD` fora das refs remotas locais) também (2026-11-06). Desde a 2.9.4
   o `update_kind` ignora esse link; edite do `--dump` para a issue não o perder.
 - **Vírgula no `###` da seção.** O GitHub recusa vírgula em nome de label (422 `Label.name is
   invalid`, sem dizer qual caractere; medido em 2026-09-24, `_label_safe`) e a primeira issue nunca sai. O script troca `, ` por ` · `

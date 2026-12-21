@@ -3,6 +3,12 @@
 Registro por sessão da skill; o changelog **versionado** é `plugins/todo-to-github-issues/CHANGELOG.md`.
 Cada entrada registra **o que mudou e por quê** — a lição que a motivou, não só o diff.
 
+## 2026-12-21 — um push pode deixar a ref remota fora do clone
+
+Na **v2.9.10**, o `SKILL.md` aponta para `references/identidade.md` quando o plano avisa
+`no line permalinks`. Num clone com `--single-branch`, o `git ls-remote` achou o commit publicado e o
+`git branch -r --contains HEAD` veio vazio. Depois do fetch explícito da ref, ele listou a branch.
+
 ## 2026-11-22 — o `--fix` partia a linha `RECURRED`, e o sensor recusava o item
 
 Publicado como **v2.9.9**. Saiu da retro de uma sessão do kit sdd, no chore de pós-merge do L4 da

@@ -16,10 +16,22 @@ um corpo de issue sair diferente do item.
   Sem isso, rodar com `--file` num segundo arquivo lia **todo** o espelho do primeiro como órfão,
   e um `--close-orphans` o fecharia inteiro.
 - **O corpo sai literal**: o texto do item, desquebrado em parágrafos, porque numa issue cada
-  quebra simples vira `<br>`. A âncora e todo link relativo viram links para o sha em `HEAD`, e
-  todo `@nome` fora de bloco de código ganha um espaço de largura zero depois da arroba: sem isso,
+  quebra simples vira `<br>`. Todo `@nome` fora de bloco de código ganha um espaço de largura zero
+  depois da arroba: sem isso,
   `` `@codex review` `` citado num achado fez o conector do Codex responder na issue (crase não
-  protege: bot lê o texto cru). Com o arquivo sujo ou com `HEAD` fora do remoto, o script avisa e gera
-  links sem número de linha. O símbolo que a âncora designa (`` `arq:N` (`símbolo`) ``) fica na linha
+  protege: bot lê o texto cru).
+- **A âncora, o rodapé e os links relativos usam o SHA de `HEAD`** se o arquivo estiver limpo e
+  versionado e `git branch -r --contains HEAD` listar uma ref remota local. Sem permalink, o rodapé
+  e os links relativos apontam para a branch padrão. O rodapé perde o número de linha e a âncora
+  de código sai sem link (`todo_issues.py`, `context`, `blob` e `render_body`).
+- **Aviso após um push em clone com `--single-branch`.** Se o plano disser
+  `HEAD is not on any remote branch`, a branch publicada pode estar fora do refspec do clone.
+  Defina `branch` com o nome da branch publicada e consulte o remoto com
+  `git ls-remote --exit-code origin "refs/heads/$branch"`. Se a branch existir no servidor e
+  faltar entre as refs remotas locais, rode
+  `git fetch origin "refs/heads/$branch:refs/remotes/origin/$branch"`. Confira com
+  `git branch -r --contains HEAD` e repita o plano no mesmo `HEAD`, com o `TODO.md` limpo.
+  O plano deve indicar o SHA e o corpo no `--dump` deve trazer o link da âncora.
+- **O símbolo que a âncora designa** (`` `arq:N` (`símbolo`) ``) fica na linha
   **Âncora:**; até a 2.5.0 ele abria o parágrafo seguinte (kit sdd #255, 2026-10-15), e o
   `update_kind` lê esse corpo antigo como o de hoje, ou cada issue dele voltaria `UPDATE (text)`.
