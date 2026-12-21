@@ -1208,7 +1208,7 @@
     {
       "name": "handoff",
       "source": "./plugins/handoff",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "description": "Create a temporary Markdown handoff for another agent to resume a session. Record the review scope and active run state, then show the absolute file path for the CLI. Triggers — handoff, session handoff, resume in a new session.",
       "category": "development",
       "keywords": [
