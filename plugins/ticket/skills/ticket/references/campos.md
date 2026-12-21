@@ -6,6 +6,11 @@
 > `J=$JIRA_BASE_URL/rest/api/3`. Transições, branch base, tipos,
 > sub-issues, vínculos e gotchas gerais do `acli` ficam em `workflow.md` (o
 > SKILL.md roteia).
+>
+> **Sob `set -u`, carregue com `set +u; set -a; . ~/.hermes/.env; set +a; set -u`.** Uma atribuição
+> alheia ao Jira pode citar uma variável indefinida, e a carga para nessa linha. O bash aborta com
+> `unbound variable`. O zsh segue com rc 0 e `JIRA_BASE_URL` vazia, e o `curl` falha sem dizer por quê
+> (medido em 2026-12-21, com um arquivo fictício).
 
 ## Sumário
 
@@ -168,18 +173,22 @@ mcp__atlassian__editJiraIssue(issueIdOrKey: "${PROJECT}-XXX", fields: { "customf
 
 ## fixVersion (rótulo de release)
 
-**Este é o campo com os piores sensores das ferramentas locais** — `acli` não
-escreve **nem lê**, e o MCP não confirma (verificado 2026-08-24). Tudo aqui é
-REST.
+Use o REST para operações de versão no projeto e para atribuição no cartão.
+Para conferir a versão atribuída pelo conector Atlassian do Codex, releia a
+mesma issue via `getJiraIssue` com `view: "full"` e
+`fields: ["fixVersions", "status"]`. Confira `id` e `name` em
+`fields.fixVersions`. A omissão do campo na resposta não confirma que ele esteja
+vazio. Se o conector estiver indisponível ou a releitura omitir o campo, use o
+GET REST da tabela.
 
-| Operação | Caminho | `acli`/MCP servem? |
+| Operação | Caminho REST | Outros caminhos |
 |---|---|---|
 | Listar versões do projeto | `GET /rest/api/3/project/<KEY>/versions` | `acli jira project view --json` lê, mas o REST é a fonte |
 | **Saber se a versão existe no projeto** | só o `GET /rest/api/3/project/<KEY>/versions` | ❌ JQL `project = X AND fixVersion = "V"` sem erro **não prova** (abaixo) |
 | Criar versão | `POST /rest/api/3/version` com `{"name","projectId"}` | ❌ não existe |
 | Marcar lançada | `PUT /rest/api/3/version/<ID>` com `{"released":true,"releaseDate":"AAAA-MM-DD"}` | ❌ |
 | Pôr no cartão | `POST /rest/api/3/issue` (criação) ou `PUT /rest/api/3/issue/<KEY>` | ❌ `acli edit` não tem a flag (e **sai 0**) |
-| **Ler** | `GET /rest/api/3/issue/<KEY>?fields=fixVersions` | ❌ `acli view --json` devolve `[]` **mesmo com o campo gravado** |
+| **Ler** | `GET /rest/api/3/issue/<KEY>?fields=fixVersions` | Conector do Codex conforme a releitura acima. `acli view --json` pode devolver `[]` com o campo gravado. |
 
 ```bash
 set -a; . ~/.hermes/.env; set +a     # JIRA_EMAIL / JIRA_API_TOKEN
@@ -188,7 +197,7 @@ curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" "$J/project/QUO/versions"          # li
 curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" -X POST -H 'Content-Type: application/json' \
   -d '{"name":"0.8.0","projectId":10050}' "$J/version"                     # criar (devolve o id)
 curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" \
-  "$J/issue/QUO-107?fields=fixVersions"                                     # ÚNICO sensor de leitura
+  "$J/issue/${PROJECT}-XXX?fields=fixVersions"                             # reler a versão atribuída
 ```
 
 ⚠️ **JQL calada não prova que a versão existe no projeto.** O JQL valida o nome da versão contra

@@ -4,7 +4,7 @@ description: "Jira ticket lifecycle, integrated with Git — create issues/sub-i
 argument-hint: "start (open) | split | close | status"
 compatibility: "Claude Code: o argument-hint acima é campo dele e só é lido no topo. Requer acli e credenciais Jira (JIRA_EMAIL, JIRA_API_TOKEN)."
 metadata:
-  version: 1.15.0
+  version: 1.15.3
 ---
 
 # Skill: Ticket — Gestão de Tickets Jira
@@ -17,7 +17,7 @@ Gerencia o ciclo de vida de tickets Jira integrado com Git, seguindo um fluxo pa
 **Projeto Jira:** detectado dinamicamente — ver "Detecção de Projeto" abaixo
 **Branch naming:** `${BRANCH_PREFIX}-XXX_descricao_curta` (ex.: `REP-605_...`, `QUO-22_...`)
 **REST:** o `curl` usa `JIRA_BASE_URL` (`https://<site>.atlassian.net`), `JIRA_EMAIL` e
-`JIRA_API_TOKEN`; se faltarem no ambiente, carregue com `set -a; . ~/.hermes/.env; set +a`. Sem
+`JIRA_API_TOKEN`; se faltarem no ambiente, carregue com `set -a; . ~/.hermes/.env; set +a` (sob `set -u`, ver `references/campos.md`). Sem
 `JIRA_BASE_URL`, use `JIRA_BASE_URL=${JIRA_BASE_URL:-$JIRA_URL}`. Sem as duas, pare e peça o site: nenhum vem fixo aqui.
 
 ## Referências
@@ -131,7 +131,7 @@ Analise o argumento passado pelo usuário e execute o comando correspondente:
    sua estimativa se ele não souber; só siga sem score se ele recusar), **sprint** (sem resposta,
    perguntar "Quer adicionar à sprint atual?") e **fixVersion** quando o projeto versiona releases
    (liste as existentes **pelo REST**, que JQL sem erro não prova que existem no projeto, e
-   proponha a próxima; `acli` e MCP são cegos nesse campo). A próxima
+   proponha a próxima). A próxima
    **ainda não existe** no Jira → confirme com o dev (criar versão é decisão de projeto, como no
    close step 7) e crie por REST (`references/campos.md §fixVersion`, linha "Criar versão"); o
    `id` devolvido, não o nome, vai no `fixVersions` do POST da issue.
@@ -146,8 +146,8 @@ Analise o argumento passado pelo usuário e execute o comando correspondente:
    avisando o dev. **Com fixVersion, prefira o REST** (`POST /rest/api/3/issue`, uma chamada grava
    tudo): antes, leia `references/campos.md §Criar a issue numa chamada só` e rode a varredura de marks de
    `references/templates.md` antes do POST.
-4. **Confirmar que nasceu completa** com o `GET` do A6 (só o REST lê `fixVersions`). Campo que não
-   veio → dizer ao dev; não reportar sucesso sem a releitura.
+4. **Confirmar que nasceu completa** conforme o A6. Para reler `fixVersions` pelo conector,
+   siga `campos.md` §fixVersion. Campo não confirmado → avise o dev.
 5. **Criar branch** como no A8.
 6. **Transicionar:** `acli jira workitem transition --key "${PROJECT}-XXX" --status "Em andamento"`.
 7. **Output:** ✅ issue criada · 🌿 branch · 📋 status · 🔗 sprint · 🎯 score.
@@ -224,10 +224,9 @@ por extenso, para ler antes do primeiro `close`: `references/close.md`.
    `id` da transição cujo `to.name` é o status final) — **REP:** `Em andamento → Aprovação → Finished`; **QUO:**
    `Em andamento → Concluído` direto (`acli --status "Concluído"`, que casa pelo status de destino,
    ou MCP id `31`). Sem MCP: REST por id (close.md step 6).
-7. **Conferir o `fixVersion`** (`GET .../issue/${PROJECT}-XXX?fields=fixVersions` contra
-   `git tag --sort=-v:refname | head -3`): coerente → siga; vazio com a versão existente → ofereça
-   atribuí-la; vazio e a versão **não existe** no Jira → **pare e pergunte** (criar versão é decisão
-   de projeto).
+7. **Conferir o `fixVersion`** (`campos.md` §fixVersion) contra as tags Git (`close.md` passo 7).
+   Coerente → siga. Vazio com versão existente → ofereça atribuí-la.
+   Vazio e a versão **não existe** no Jira → **pare e pergunte** antes de criá-la.
 8. **Commitar pendências** (`git status`; mostrar e perguntar; untracked relevantes; Conventional
    Commits com a key no body) e rodar o lint do projeto, corrigindo antes de seguir.
 9. **Criar PR:** `git push -u origin <branch>` e
@@ -271,8 +270,8 @@ ao dev: "Não consegui detectar a issue da branch atual. Qual é a key? (ex.: `$
 
 ## Armadilhas e tratamento de erros
 
-Todo sensor desta skill já falhou de um jeito diferente (paginação, lag, silêncio): o veredito é
-sempre a releitura do campo pelo REST.
+Todo sensor desta skill já falhou de um jeito diferente (paginação, lag, silêncio).
+Releia o campo pelo procedimento indicado no fluxo.
 
 | Armadilha | O que fazer |
 |---|---|

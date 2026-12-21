@@ -23,7 +23,7 @@ LONG_LIVED = ("main", "master", "develop", "staging", "production", "release/*")
 # O gh pagina até aqui. PR mergeado além do limite só deixa de provar (a falha segura); PR aberto
 # além dele esconderia uma proteção, e por isso o gh passa a contar como indisponível.
 PR_LIMIT = 1000
-PR_FIELDS = "number,headRefName,headRefOid,baseRefName,isCrossRepository"
+PR_FIELDS = "number,headRefName,headRefOid,baseRefName,isCrossRepository,mergeCommit"
 # Ignorado que se recria (cache, saída de build, dependência instalada): o relatório o separa do que
 # não tem outra cópia. A pasta com pyvenv.cfg é um venv, qualquer que seja o nome (.venv-gui/).
 REGENERAVEIS = {"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".tox", ".nox",
@@ -73,6 +73,7 @@ class PullRequest:
     head_oid: str
     base: str
     cross_repo: bool
+    merge_oid: str = ""   # o commit do merge na base; vazio no PR aberto
 
 
 @dataclass
@@ -432,7 +433,8 @@ def load_prs(repo, remote: str) -> tuple:
         if proc.returncode != 0:
             return [], [], False, f"gh falhou: {proc.stderr.strip()[:200]}"
         lists[state] = [PullRequest(p["number"], p["headRefName"], p["headRefOid"],
-                                    p["baseRefName"], bool(p["isCrossRepository"]))
+                                    p["baseRefName"], bool(p["isCrossRepository"]),
+                                    (p["mergeCommit"] or {}).get("oid", ""))
                         for p in json.loads(proc.stdout or "[]")]
     if len(lists["open"]) >= PR_LIMIT:
         return [], [], False, f"{PR_LIMIT}+ PRs abertos: a proteção por PR aberto ficaria incompleta"
@@ -494,6 +496,12 @@ def _ahead(repo, base: str, tip: str) -> str:
     return "a ponta não descende da do PR"
 
 
+def _landed(facts: Facts, p: PullRequest) -> bool:
+    """O merge do PR está na default: pela base, ou porque o commit do merge noutra branch chegou nela."""
+    return p.base == facts.default or bool(
+        p.merge_oid and is_ancestor(facts.repo, p.merge_oid, facts.default_sha))
+
+
 def merge_proof(facts: Facts, remote_name: str, tip: str) -> tuple:
     """(decisão, motivo, evidência) da prova de que a ponta já está na default (spec § 2.2)."""
     d, repo = facts.default, facts.repo
@@ -503,18 +511,22 @@ def merge_proof(facts: Facts, remote_name: str, tip: str) -> tuple:
     if in_default and tip not in facts.first_parent:
         return "delete", f"mergeada na {d} por merge commit", "merge-commit"
     prs = [p for p in facts.merged_prs if p.head == remote_name and not p.cross_repo]
-    for p in prs:
-        if p.base == d and p.head_oid == tip:
-            return "delete", f"PR #{p.number} mergeado na {d} com esta ponta", f"pr#{p.number}"
+    landed = [p for p in prs if _landed(facts, p)]
+    for p in landed:
+        if p.head_oid == tip:
+            via = "" if p.base == d else f", e o commit do merge ({p.merge_oid[:7]}) está na {d}"
+            return "delete", f"PR #{p.number} mergeado na {p.base} com esta ponta{via}", f"pr#{p.number}"
     if in_default:
         return "unproven", f"a ponta é um commit da {d}: branch nunca usada, ou fast-forward sem PR", ""
-    on_default = [p for p in prs if p.base == d]
-    if on_default:
-        p = on_default[0]
+    if landed:
+        p = landed[0]
         return ("unproven", f"PR #{p.number} mergeado, mas a ponta andou depois do merge: "
                 f"{_ahead(repo, p.head_oid, tip)}", "")
     if prs:
-        return "unproven", f"PR #{prs[0].number} mergeado na {prs[0].base}, não na {d}", ""
+        p = prs[0]
+        why = (f"não na {d} (o commit do merge, {p.merge_oid[:7]}, não está nela)" if p.merge_oid
+               else f"e não conferido na {d}: o gh não deu o commit do merge")
+        return "unproven", f"PR #{p.number} mergeado na {p.base}, {why}", ""
     if not facts.gh_available:
         return "unproven", f"sem prova por PR ({facts.gh_reason}): um squash merge não pode ser provado", ""
     return "keep", "não mergeada", ""
@@ -587,7 +599,8 @@ def _reflog_proof(facts: Facts, name: str) -> tuple:
 def _classify_local_base(facts: Facts, b: LocalBranch) -> Item:
     """A decisão de uma branch local sem contar os worktrees ligados (eles entram em classify)."""
     on_remote = b.upstream_name if b.upstream_remote == facts.remote else ""
-    if on_remote == facts.default and b.name != facts.default:
+    tracks_default = on_remote == facts.default and b.name != facts.default
+    if tracks_default:
         on_remote = ""  # `worktree add -b X <wt> origin/main` rastreia a default: não faz de X a default
     remote_name = on_remote or b.name
 
@@ -615,7 +628,7 @@ def _classify_local_base(facts: Facts, b: LocalBranch) -> Item:
                 reason += ", e os que o reflog guarda fora dela têm igual nela por patch-id"
         elif why:
             reason = why
-    if (decision != "delete" and not b.upstream_remote
+    if (decision != "delete" and (not b.upstream_remote or tracks_default)
             and not is_ancestor(facts.repo, b.sha, facts.default_sha)
             and _same_patch_in_default(facts, b.sha)):
         # O cherry-pick leva o conteúdo para a default com outro sha: a ancestralidade não o vê.

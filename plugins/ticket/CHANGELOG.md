@@ -1,5 +1,48 @@
 # Changelog — ticket
 
+## [1.15.3] — 2026-12-21
+
+### A carga das credenciais REST sob `set -u`
+
+O arquivo compartilhado guarda variáveis de outros serviços. Quando uma delas cita uma variável
+indefinida e o shell está com `set -u`, a carga para nessa linha: o bash aborta com `unbound
+variable`, e o zsh segue com rc 0 e as variáveis do Jira vazias. `references/campos.md` traz o
+comando que suspende o `set -u` só durante a carga, e o `SKILL.md` aponta para ele.
+
+Os comandos de carga dos fluxos ficam como estavam, por extenso. Um ramo de 2026-12-02 os trocava por
+um comentário que remetia ao `SKILL.md`, e o bloco copiado deixaria de carregar as credenciais num
+harness em que cada comando abre um shell novo. `tests/test_rest_env.py` roda o comando documentado e
+a testemunha sem o `set +u`.
+
+A auditoria repetiu o aviso A4 e o erro G2 do `argument-hint` no frontmatter, dívida preexistente.
+
+## [1.15.2] — 2026-12-18
+
+### Releitura de `fixVersions` no conector Atlassian do Codex
+
+Em 2026-12-17, uma consulta com `view: "evidence"` e `fixVersions` entre os
+campos pedidos omitiu o campo. A releitura da mesma issue com `view: "full"` e
+`fields: ["fixVersions", "status"]` trouxe o ID e o nome. A skill registra a
+consulta completa e mantém o GET REST para confirmar o campo quando ele não
+aparece na releitura. Os campos pedidos também variaram entre as consultas.
+
+A auditoria repetiu o aviso A4 e o erro G2 do `argument-hint` no frontmatter,
+dívida preexistente.
+
+## [1.15.1] — 2026-12-17
+
+### Limpeza do upstream herdado ao renomear uma branch
+
+O `start` agora confere o upstream após renomear a branch existente e remove o
+vínculo quando ele aponta para a base. A renomeação preserva a configuração de
+acompanhamento, então um `git pull` sem argumentos ainda seguiria a base. O A8
+reconfere o upstream e o SHA antes do fast-forward. O teste executa a receita em
+repositórios descartáveis, com a base local, a remota, o upstream do ticket e
+uma branch sem upstream, e confirma a preservação dos commits locais.
+
+A auditoria repetiu o aviso A4 e o erro G2 do `argument-hint` no frontmatter,
+dívida preexistente.
+
 ## [1.15.0] — 2026-11-24
 
 ### Projeto novo também por clone, com filtro e board pela API

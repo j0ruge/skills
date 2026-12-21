@@ -2,6 +2,61 @@
 
 Formato: [Semantic Versioning](https://semver.org/)
 
+## [2.30.6] — 2026-12-19
+
+- A Fase A resolve o link da skill carregada no Codex e compara a versão do alvo com a
+  do ref publicado. Assim, um checkout atrasado aparece no relatório da revisão. Se houver
+  divergência, a orientação é usar uma cópia versionada e verificada da árvore publicada,
+  preservando o checkout compartilhado.
+- A fixture cobre um alvo antigo, uma publicação mais nova e um HEAD local divergente.
+- A auditoria manteve os avisos preexistentes C1 (tamanho do SKILL.md) e C2
+  (referências encadeadas).
+
+## [2.30.5] — 2026-12-18
+
+### "A branch inteira" vale para a primeira rodada, e a rodada cheia repetida pede o dono
+
+Patch: uma lição de uma série "até nota A" (codereview 2.30.4), sem mudar gatilho.
+
+- **A série por nota revisa a branch inteira uma vez** (`references/configuration.md`, *Re-review
+  rounds*). Um `/goal` pedia "nota A em todas as linhas, na branch inteira", e o Stop hook dele
+  recusou o A da rodada 4, que cobria só as correções. A sessão obedeceu ao hook e repetiu rodadas
+  cheias: agentes novos sobre os mesmos arquivos acham MEDIUMs novos a cada vez, alguns já
+  refutados, e a condição não converge. A rodada 19 (158 arquivos, 47 agentes por arquivo e a
+  varredura) custou uns 7,6M de tokens de subagente e deu B. O dono parou a série depois de metade
+  do plano semanal num dia. Agora, depois da primeira rodada, só o delta (`base=`). Quando uma
+  condição recusa o fechamento por falta de rodada cheia, a sessão para e pergunta com o custo
+  medido (a soma dos `subagent_tokens` das notificações). O bullet não cita reference nenhuma, para
+  não somar ao C2 que já existia. O `SKILL.md` só muda a versão, porque já passa dos 20 mil chars
+  (C1, dívida anterior).
+
+## [2.30.4] — 2026-12-18
+
+### O escopo da rodada de verificação sem e-mail, e o mutante no código movido
+
+Patch: duas lições de uma série de rodadas com a skill (codereview 2.30.3), sem mudar gatilho.
+
+- **Os identificadores sem endereço de e-mail** (`scripts/prose_units.py`, `_EMAIL_RE`). Numa
+  re-review, a função `identifiers` pôs no campo `identifiers` do `PROSE_SCOPE` os endereços das contas que uma
+  regra do projeto cita entre crases, e o `verification-round.md` leva esse campo ao prompt de cada
+  verificador. Uma guarda de privacidade recusou o passo que montava as unidades dos verificadores, e
+  a rodada parou antes de lançá-los. Com o escopo gerado de novo sem os endereços, os quatro
+  verificadores fecharam com `END_OF_VERIFICATION`, e nenhum precisou de endereço para conferir uma
+  frase. Agora o trecho entre crases que contém um endereço sai da lista. O domínio pede letras no
+  fim, então a versão de pacote (nome, arroba e número) e o `@types/node` seguem.
+- **O mutante também no ramo movido** (`references/configuration.md`, *The tests a fix adds get no
+  agent*). A regra pedia um mutante por guarda que a correção acrescenta. Uma correção que só moveu
+  o filtro de uma consulta para outro arquivo, para caber no teto de tamanho, não acrescentou guarda,
+  e um mutante no ramo movido passou na suíte de integração inteira (56/56): os testes de rota usavam
+  um dublê em memória com o filtro escrito à parte. Agora a regra pede também um mutante por ramo de
+  código que a correção move ou extrai.
+- **Testes**: `test_identificadores_sem_endereco_de_email` (`tests/test_prose_units.py`) e
+  `TestMutanteNoCodigoMovido` (`tests/test_prose_contract.py`), vistos vermelhos antes da correção.
+  Cada parte da correção, desfeita, deixa o teste vermelho (quatro mutantes).
+
+Dívida pré-existente, que este patch não trata: o C1 (`SKILL.md` com 21.427 chars) e o C2 (a
+cadeia `configuration.md` → `verification-round.md`/`verify-agent.md`) do baseline.
+
 ## [2.30.3] — 2026-12-04
 
 ### Um Bucket A `none` traz o chamador de cada símbolo novo

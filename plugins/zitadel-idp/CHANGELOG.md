@@ -1,5 +1,23 @@
 # Changelog — zitadel-idp
 
+## [0.28.0] — 2026-12-18
+
+### Added
+
+- **Quirk 64: o papel mínimo da conta técnica que só lê grants** (`quirks.md`, índice do `SKILL.md` e a subseção
+  "Read-only PAT: a backend that only reads grants" em `api-cheatsheet.md` §"User grants"). **O quê**: um backend
+  que resolve os papéis de projeto de outro usuário (Quirks 8 e 55) precisa de uma machine user com PAT, e basta
+  fazê-la membro do **projeto** com `PROJECT_OWNER_VIEWER`. A prova do alcance não escreve nada:
+  `POST /auth/v1/permissions/zitadel/me/_search` lista `user.grant.read`, `user.read` e `user.global.read` com o
+  sufixo `:<projectId>` e nenhum `*.write`; a busca de grants com a org dona do projeto responde `200`; e um `PUT` do
+  grant existente com os mesmos `roleKeys` responde `403 AUTH-5mWD2`. **Por quê**: a skill não nomeava papel mínimo,
+  e o caminho natural era `ORG_OWNER` ou `IAM_OWNER` (Quirk 57), o que dá a uma busca só de leitura um PAT que cria,
+  altera e apaga grants e usuários. Medido em 2026-12-18 numa instância v4 de desenvolvimento. A resposta com
+  permissão de escrita é o no-op do grant, `COMMAND-Rs8fy` (`Errors.UserGrant.NotChanged`), e não o `COMMAND-1m88i`
+  do Quirk 14, porque o ID do no-op muda por endpoint (Quirk 20): lido em `internal/command/user_grant.go` do Zitadel,
+  não medido. Sintoma que
+  teria evitado: um PAT de dono da org guardado no `.env` de um backend que só precisava ler.
+
 ## [0.27.1] — 2026-12-07
 
 ### Fixed

@@ -19,6 +19,7 @@ container
 dashboard
 design
 digital
+docs
 eb-analytics
 enrich
 estimates
@@ -62,6 +63,7 @@ project
 project app
 project.app
 projeto
+proxy
 quote
 relatorio
 report
@@ -85,5 +87,6 @@ toolkit
 tutor
 validade
 worker
+yokoten
 zabbix
 zitadel

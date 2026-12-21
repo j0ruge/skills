@@ -357,6 +357,11 @@ _CERCA_DO_RUST_RE = re.compile(r"\s*//[/!]\s*(?:```|~~~)")
 # Cabeçalho do diff que muda o arquivo além das linhas: renomeação, modo, arquivo novo ou apagado.
 _CABECALHO_DE_CODIGO = ("rename from ", "old mode ", "new file mode ", "deleted file mode ")
 _CRASES_RE = re.compile(r"`([^`]+)`")
+# Um endereço de e-mail entre crases iria ao prompt do verificador, que não precisa dele para conferir
+# a frase, e uma guarda de privacidade recusa o passo que o grava: a rodada para antes dos verificadores.
+# O domínio pede letras no fim, para a versão de pacote (nome, arroba e número) e o `@types/node`
+# seguirem na lista.
+_EMAIL_RE = re.compile(r"[\w.%+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}")
 
 
 def _extensao(caminho: str) -> str:
@@ -478,13 +483,14 @@ def file_kind(repo: Path, base: str, head: str, path: str) -> str:
 
 def identifiers(lines: list[str], added: list[int]) -> list[str]:
     """Trechos entre crases das linhas `added` (1-indexadas), com 3 caracteres ou mais, sem
-    repetição, na ordem em que aparecem no arquivo."""
+    repetição, na ordem em que aparecem no arquivo. O trecho que contém um endereço de e-mail é
+    descartado (_EMAIL_RE)."""
     achados: dict[str, None] = {}
     for n in sorted(set(added)):
         if 1 <= n <= len(lines):
             for trecho in _CRASES_RE.findall(lines[n - 1]):
                 trecho = trecho.strip()
-                if len(trecho) >= 3:
+                if len(trecho) >= 3 and not _EMAIL_RE.search(trecho):
                     achados.setdefault(trecho)
     return list(achados)
 

@@ -207,7 +207,7 @@
     {
       "name": "cicd",
       "source": "./plugins/cicd",
-      "version": "2.40.1",
+      "version": "2.40.3",
       "description": "GitHub Actions / Docker / GHCR pipeline troubleshooting and config, auto-routed by stack (Node/Prisma, Django/gunicorn, Vite). Self-hosted runner runbook — what breaks when you move a billed job onto one, which runner to trust for production — deploy-time proof (rollback with re-smoke, backup gates that check the dump), and Actions minute economics. Triggers — CI/CD, GitHub Actions, job never starts, Actions minutes/quota, GHCR auth, self-hosted runner, deploy queued, rollback/backup gate.",
       "category": "development",
       "keywords": [
@@ -301,7 +301,7 @@
     {
       "name": "deploy",
       "source": "./plugins/deploy",
-      "version": "3.4.1",
+      "version": "3.4.3",
       "description": "Promote code to staging (and on to production) through the repo's real CD pipeline. Reads each workflow's `on.push.branches` and `runs-on` instead of assuming — the wrong branch can deploy production, and a hosted job under a billing block never starts. Waits for CI green on the exact commit, promotes by PR merge commit, watches the run, then proves the deploy by the data. Triggers — deploy staging, promote to staging, subir para staging, CD pipeline, cd-staging, promover para produção.",
       "category": "development",
       "keywords": [
@@ -324,7 +324,7 @@
     {
       "name": "codereview",
       "source": "./plugins/codereview",
-      "version": "2.30.3",
+      "version": "2.30.6",
       "description": "Pre-PR review with severity grading and tiered model routing. Detects TOCTOU races, accessibility gaps, hardcoded secrets, silent-blinding sensors (swallowed errors, negative verdicts, gates aimed at the wrong file), docs drift, and dead code via a whole-repo sweep. Report carries an Overall Grade table + Recommended Actions. Stack-agnostic, TypeScript/React defaults. Triggers — code review, pre-PR, secrets scan, accessibility audit, dead code, silent failure, code health.",
       "category": "quality",
       "keywords": [
@@ -545,7 +545,7 @@
     {
       "name": "zitadel-idp",
       "source": "./plugins/zitadel-idp",
-      "version": "0.27.1",
+      "version": "0.28.0",
       "description": "Self-hosted Zitadel v4 OIDC field guide — a numbered quirk catalogue, working docker-compose and an idempotent TypeScript bootstrap. High-friction traps: FirstInstance env placement, JWT/JWKS over self-signed HTTPS, `--tlsMode external` and the console's mixed-content `Failed to fetch`, v2.66→v4, API v1→v2, silent-renew, 401 storms, UI language from the `locale` claim. Triggers — zitadel, oidc self-hosted, JWKS, masterkey, v2.66→v4, tlsMode external, pre-cutover check, locale claim.",
       "category": "development",
       "keywords": [
@@ -669,7 +669,7 @@
     {
       "name": "ticket",
       "source": "./plugins/ticket",
-      "version": "1.15.0",
+      "version": "1.15.3",
       "description": "Jira ticket lifecycle, integrated with Git — create issues/sub-issues and branches, close with an auto-generated summary. Per-repo config via `.jira-project`; discovers project-specific transitions instead of assuming. New issues are born in the active sprint with story points and fixVersion, each read back by the sensor that can see it. Triggers — ticket, Jira, criar issue, fechar ticket, sprint, story points, fixVersion, acli.",
       "category": "development",
       "keywords": [
@@ -947,7 +947,7 @@
     {
       "name": "todo-to-github-issues",
       "source": "./plugins/todo-to-github-issues",
-      "version": "2.9.9",
+      "version": "2.9.10",
       "description": "Mirror an sdd-style TODO.md (`<!-- sdd:open -->` / `<!-- sdd:decided -->`) as GitHub issues, idempotently, re-syncing as the file changes; also audits and fixes an off-standard TODO.md and routes an `ACHADOS-*.md` report to the tracker. Triggers — TODO.md para issues, sincronizar issues do TODO, auditar TODO.md, relatório de achados, ACHADOS, gh issue create em lote.",
       "category": "development",
       "keywords": [
@@ -974,7 +974,7 @@
     {
       "name": "skill-quality-audit",
       "source": "./plugins/skill-quality-audit",
-      "version": "0.9.1",
+      "version": "0.10.0",
       "description": "Audita Agent Skills: spec, autocontenção, claims e tamanho. Porta de entrada da família: fixa a ordem das fases, é somente leitura por padrão (reparo só com autorização) e entrega relatório com comando e rc. Triggers — auditar skill, auditoria completa de skills, skill no padrão, validar SKILL.md, skills-ref, skill pronta para publicar.",
       "category": "quality",
       "keywords": [
@@ -1053,7 +1053,7 @@
     {
       "name": "retrofit-watch",
       "source": "./plugins/retrofit-watch",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "description": "Stop hook that notices when one of our skills (j0ruge/skills marketplace or a git-tracked project skill) or one of our kits (sdd) did real work in the session and asks Claude for an evidence-backed retro: /retrofit-skill for a skill, a TODO.md finding for a kit. Headless sessions (sdd run phases) are queued outside the repo for a later retro. Triggers — skill retro, retrofit-watch, session lessons, skill pitfalls, sdd kit lessons, pending retros.",
       "category": "development",
       "keywords": [
@@ -1116,7 +1116,7 @@
     {
       "name": "git-housekeeping",
       "source": "./plugins/git-housekeeping",
-      "version": "0.12.0",
+      "version": "0.12.2",
       "description": "Safely deletes merged git branches (local and remote) and their worktrees, and clears session scratch folders (old handoffs, temp dirs). A read-only scan proves each merge and each folder's other copy; only the approved plan runs, with sha leases, a quarantine and confirmations. Triggers — merged branches, branch cleanup, stale worktrees, git housekeeping, prune branches, old handoffs, scratch folders.",
       "category": "development",
       "keywords": [
@@ -1187,7 +1187,7 @@
     {
       "name": "handoff",
       "source": "./plugins/handoff",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "description": "Create a temporary Markdown handoff for another agent to resume a session. Record the review scope and active run state, then show the absolute file path for the CLI. Triggers — handoff, session handoff, resume in a new session.",
       "category": "development",
       "keywords": [

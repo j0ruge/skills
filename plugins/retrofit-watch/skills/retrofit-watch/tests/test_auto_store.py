@@ -211,6 +211,24 @@ class HarvestTest(unittest.TestCase):
         # Um cwd que não é repo, ou que não existe, não derruba a colheita.
         self.assertIn(self.home.name, rw_store.harvest(self.ctx(), cwd=self.tmp / "nao-existe"))
 
+    def test_harvest_reads_a_session_opened_inside_the_gitdir(self):
+        # A sessão aberta em `<repo>/.git` (2026-12-18): o git lê o repo dali, mas o `--show-toplevel` sai
+        # 128 ("must be run in a work tree"), e a colheita recusava o projeto como um que não lê, o que
+        # derrubava todo `seal` da sessão. O projeto do gitdir é o repo dono dele.
+        proj, owner, name = invented("gdq"), invented("gdown"), invented("gdrem")
+        root = make_repo(self.env, self.tmp / "fora" / proj, remote(owner, name))
+        self.config()
+        for cwd in (root / ".git", root / ".git" / "refs"):
+            with self.subTest(cwd=str(cwd.relative_to(root))):
+                got = rw_store.harvest(self.ctx(), cwd=cwd)
+                self.assertEqual({proj, owner, name} - got, set())
+                self.assertNotIn(".git", got)
+        # O repo bare não tem worktree: continua fora da colheita, sem erro.
+        bare = self.tmp / "fora" / invented("gdb")
+        bare.mkdir(parents=True)
+        tgit(self.env, bare, "init", "-q", "--bare")
+        self.assertIn(self.home.name, rw_store.harvest(self.ctx(), cwd=bare))
+
     def test_harvest_reads_the_project_path_from_stdout_only(self):
         # CR-r1 #4: com `core.fsyncObjectFiles` na config do repo, o git 2.43 sai 0 no `rev-parse` e põe um
         # aviso no stderr. O caminho é só o stdout: o nome e os termos do `origin` entram na colheita.

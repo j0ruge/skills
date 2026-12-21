@@ -1,7 +1,7 @@
 ---
 name: codereview
 metadata:
-  version: 2.30.3
+  version: 2.30.6
 description: Pre-PR review with severity grading and tiered model routing. Detects TOCTOU races, accessibility gaps, hardcoded secrets, silent-blinding sensors (swallowed errors, negative verdicts, gates aimed at the wrong file), docs drift, and dead code via a whole-repo sweep. Report carries an Overall Grade table + Recommended Actions. Stack-agnostic, TypeScript/React defaults. Triggers — code review, pre-PR, secrets scan, accessibility audit, dead code, silent failure, code health.
 ---
 
@@ -92,7 +92,7 @@ Regardless of failures, always produce a final report listing all files analyzed
 
 Every step is a fixed command with one right answer, so it runs inline, not in an agent: an agent only adds variation, latency and the chance of a silently dropped field — and without the secrets pre-scan JSON the F-grade gate goes blind. Outputs are small.
 
-Apply any `$ARGUMENTS` overrides before classifying, and keep the raw outputs. Three Bash turns cover steps 1–8 — (1) steps 1–3, base-branch detection as one fallback chain, and `git ls-files '*handoff*'`, with the version and `installPath` read in separate calls (configuration.md, *Stale copy*); (2) step 4; (3) steps 5–8 as parallel calls in one message:
+Apply any `$ARGUMENTS` overrides before classifying, and keep the raw outputs. Three Bash turns cover steps 1–8 — (1) steps 1–3, base-branch detection as one fallback chain, and `git ls-files '*handoff*'`, with source checks for this harness run in separate calls (configuration.md, *Stale copy*); (2) step 4; (3) steps 5–8 as parallel calls in one message:
 
 1. Verify git repo: `git rev-parse --is-inside-work-tree`
 2. Base branch, in order: origin HEAD symbolic-ref, `git ls-remote --symref origin HEAD`, main, master; stale base, merged branch, worktree: configuration.md, *Base and batching*

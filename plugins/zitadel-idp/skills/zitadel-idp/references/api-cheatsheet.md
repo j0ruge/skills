@@ -43,6 +43,7 @@ See `tenant-org-mapping.md` for why this distinction matters.
   - [`mfaInitSkipLifetime: "0s"` — disable the MFA setup re-prompt](#mfainitskiplifetime-0s--disable-the-mfa-setup-re-prompt)
   - [`loginV2.required: false` — use the bundled Login UI v1](#loginv2required-false--use-the-bundled-login-ui-v1)
 - [User grants (assign / revoke project roles)](#user-grants-assign--revoke-project-roles)
+  - [Read-only PAT: a backend that only reads grants](#read-only-pat-a-backend-that-only-reads-grants)
 - [Change an existing user's language](#change-an-existing-users-language)
 - [Working bootstrap reference](#working-bootstrap-reference)
 - [Rate limiting and pagination](#rate-limiting-and-pagination)
@@ -638,6 +639,23 @@ Body for update:
 ```
 
 Why this matters: a naive implementation that POSTs a new grant on every assign produces duplicate grants which Zitadel **rejects** (the second call returns `ALREADY_EXISTS`). Search-then-update is required for idempotency.
+
+### Read-only PAT: a backend that only reads grants
+
+A backend that only **reads** another user's grants does not need the `IAM_OWNER` PAT above (Quirk 64). Give its machine user a project membership with the viewer role, with the project's org in the header:
+
+```http
+POST /management/v1/projects/{projectId}/members
+x-zitadel-orgid: ${projectOrgId}
+
+{ "userId": "${machineUserId}", "roles": ["PROJECT_OWNER_VIEWER"] }
+```
+
+Then prove the PAT's reach without writing anything:
+
+1. `POST /auth/v1/permissions/zitadel/me/_search` with the new PAT lists its permissions. Each entry ends in `:<projectId>` (project scope); `user.grant.read`, `user.read` and `user.global.read` are there, and no `*.write`.
+2. The grant search above, with `${projectOrgId}` in the header, answers `200` with the grant.
+3. A `PUT` of an existing grant with the **same** `roleKeys` answers `403 No matching permissions found (AUTH-5mWD2)`. Nothing changes either way: with write permission the call would only reach the grant's no-op `COMMAND-Rs8fy` (`Errors.UserGrant.NotChanged`), not Quirk 14's `COMMAND-1m88i`: the no-op ID changes per endpoint (Quirk 20). Read in Zitadel's `internal/command/user_grant.go`, not measured.
 
 ---
 

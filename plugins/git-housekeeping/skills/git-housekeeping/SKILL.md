@@ -2,7 +2,7 @@
 name: git-housekeeping
 description: "Safely deletes merged git branches (local and remote) and their worktrees, and clears session scratch folders (old handoffs, temp dirs). A read-only scan proves each merge and each folder's other copy; only the approved plan runs, with sha leases, a quarantine and confirmations. Triggers — merged branches, branch cleanup, stale worktrees, git housekeeping, prune branches, old handoffs, scratch folders."
 metadata:
-  version: 0.12.0
+  version: 0.12.2
 ---
 
 # git-housekeeping
@@ -36,7 +36,9 @@ foram medidos no git 2.43.0 em 2026-10-20, num repo descartável.
 - A branch local sem upstream cujos commits entraram na default por cherry-pick tem a ponta fora da
   default, e saía em `FICA` como `trabalho só local`. O mesmo `git cherry <default> <ponta>` só com
   `-` a tira com a evidência `patch-id`. Medido em 2026-12-16: uma branch assim foi apagada à mão,
-  sem a reconferência do apply.
+  sem a reconferência do apply. Vale também para a que rastreia a própria default (o
+  `worktree add -b X <wt> origin/main`): em 2026-12-18, um ramo de lote levado por cherry-pick ficava
+  em `FICA` como `não mergeada`, com o worktree junto.
 - No WSL, o git do Linux não resolve o caminho `J:/...` que o git do Windows grava no worktree de
   um repo em `/mnt/<letra>`, e lista o worktree como `prunable` com a pasta viva. Esse worktree
   fica em `FICA` (`caminho do Windows`): limpe-o pelo `git.exe`. Sem a regra, em 2026-12-16, o
@@ -169,9 +171,9 @@ fora mesmo assim, rode o `analyze.py` de novo e mostre o motivo novo antes.
 | Motivo no relatório | O que quer dizer | O que o usuário pode fazer |
 |---|---|---|
 | `a ponta andou depois do merge: N commit(s) depois` | Há commit na branch que não está na default. | Abrir PR com o que sobrou, ou decidir que é descartável. |
-| `mergeada na staging, não na main` | O código só está na branch de integração. | Esperar a promoção para a default. |
+| `PR #N mergeado na staging, não na main (o commit do merge, <sha>, não está nela)` | O merge foi noutra branch, e o commit dele não é ancestral da default. Quando é, a branch sai. | Esperar a promoção para a default. Se ela foi por squash, o sha mudou: conferir o conteúdo. |
 | `a ponta é um commit da main: branch nunca usada, ou fast-forward sem PR` | Não dá para distinguir branch recém-criada de merge fast-forward. Na branch local, o reflog distingue: com commits feitos nela, todos na main (ou iguais por patch-id), ela sai; aqui chega a nunca usada. | Apagar à mão, se ele souber qual é. |
-| `a ponta é um commit da main, mas o reflog guarda N commit(s) fora da main sem igual por patch-id (…)` | Um amend, reset ou rebase deixou para trás um commit cujo conteúdo não está na main. O motivo dá os shas. | `git show <sha>`: se o conteúdo é descartável, apagar à mão. |
+| `a ponta é um commit da main, mas o reflog guarda N commit(s) … sem igual por patch-id (…)` | Um amend, reset ou rebase deixou para trás um commit cujo conteúdo não está na main. O motivo dá os shas. | Comparar o antigo com o publicado (o commit de mesmo assunto na main, ou a ponta da branch), na raiz do repo: `git diff <sha> <publicado> -- $(git diff-tree --no-commit-id --name-only -r <sha>)`. A linha `-` que o `git show <sha>` acrescenta é o que falta na main; a `+` pode vir de outro commit, e por isso o `--stat` não basta. Se o que falta é descartável, apagar à mão. |
 | `sem prova por PR (...)` | Sem `gh` (ou remoto fora do GitHub), o squash não se prova. | `gh auth login` e analisar de novo. |
 | `o PR aberto não pode ser conferido (...)` | Sem `gh`, nenhuma branch remota sai, nem a mergeada: apagá-la fecharia um PR aberto. | `gh auth login` e analisar de novo; a local mergeada sai assim mesmo. |
 | `esta ref é o único ponteiro local para esses commits` | O remoto apagou a branch sem merge, e o `fetch --prune` apagaria a última cópia. | Criar uma branch na ponta (`git branch <nome> <sha>`), se o trabalho importa. |

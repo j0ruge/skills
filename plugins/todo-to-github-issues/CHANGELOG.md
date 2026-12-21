@@ -3,6 +3,16 @@
 Changelog **versionado** do plugin. O registro por sessão da skill fica em
 `skills/todo-to-github-issues/CHANGELOG.md`.
 
+## [2.9.10] — 2026-12-21
+
+### Recuperar os permalinks depois de um push em clone de uma só branch
+
+O plano consulta as refs remotas **locais** para decidir se liga o corpo ao sha. Num clone com
+`--single-branch`, a branch pode estar publicada e o plano avisar `HEAD is not on any remote branch`,
+que se lê como falta de push. `references/identidade.md` mostra como confirmar a branch no servidor,
+buscar a ref e conferir o permalink no mesmo `HEAD`, e o `SKILL.md` aponta para lá pelo aviso. O caso
+foi reproduzido com um remoto local. A mudança é só de texto, e o smoke do Codex segue na 2.9.8.
+
 ## [2.9.9] — 2026-11-22
 
 ### O `--fix` não quebra mais a linha `RECURRED`

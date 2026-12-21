@@ -258,7 +258,8 @@ conforme a integração (squash, merge commit de um ou mais PRs, rebase + ff) ·
    O `start` pergunta fixVersion; o `close` não perguntava, e o resultado é um
    ticket que foi a produção sem rótulo de release (aconteceu em 11/09/2026: a
    issue fechou com o trabalho servindo em produção e o campo vazio). Leia o
-   campo e compare com a realidade do repo:
+   campo conforme `campos.md` §fixVersion e compare com as tags do repo. Para
+   reler pelo REST e listar as tags:
 
    ```bash
    set -a; . ~/.hermes/.env; set +a

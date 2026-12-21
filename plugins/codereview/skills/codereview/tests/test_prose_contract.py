@@ -8,7 +8,10 @@ Todo achado de documentação traz um tipo, `behavior` ou `form`, e a linha Docu
 tabela escrita, não da leitura livre da escala. O verificador da rodada de verificação e a Fase C
 leem esses trechos pelo texto: se um deles some ou muda de redação, este teste fica vermelho.
 """
+import shlex
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -178,6 +181,78 @@ class TestBucketANoneComProva(unittest.TestCase):
         # O grep vale só para a justificativa em bloco: o símbolo isento por guardrail com evidência
         # (API pública, wiring dinâmico) é "Do NOT flag" e daria zero no grep estático.
         self.assertNotIn("a symbol it lists without a caller `path:line`, or the list missing", t)
+
+
+class TestMutanteNoCodigoMovido(unittest.TestCase):
+    """Uma correção que só moveu um ramo SQL para outro arquivo (o teto de tamanho) não acrescentou
+    guarda, e por isso não ganhou mutante; um mutante no ramo movido passou na suíte de integração
+    inteira. A regra do mutante cobre também o código que a correção move ou extrai."""
+
+    def test_mutante_tambem_no_ramo_movido(self):
+        t = (REF / "configuration.md").read_text(encoding="utf-8")
+        for trecho in ("one mutant per guard the fix added, and per branch of code it moved or extracted",
+                       "A move adds no guard, so nothing else asks"):
+            self.assertIn(trecho, t)
+
+
+class TestCodexInstalledCopy(unittest.TestCase):
+    def test_phase_a_routes_source_checks_by_harness(self):
+        text = SKILL.read_text(encoding="utf-8")
+        phase_a = text.split("### Phase A:", 1)[1].split("\n### ", 1)[0]
+        self.assertIn("source checks for this harness run in separate calls "
+                      "(configuration.md, *Stale copy*)", phase_a)
+        self.assertNotIn("`installPath`", phase_a)
+
+    def test_symlink_target_differs_from_published_version(self):
+        text = (REF / "configuration.md").read_text(encoding="utf-8")
+        stale_copy = text.split("## Stale copy", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("**Codex.**", stale_copy)
+        codex = stale_copy.split("**Codex.**", 1)[1].split("**Claude Code.**", 1)[0]
+        resolve, show = codex.split("```bash\n", 1)[1].split("```", 1)[0].strip().splitlines()
+
+        with tempfile.TemporaryDirectory() as directory:
+            temp = Path(directory)
+            repo = temp / "marketplace repo"
+            install = temp / "installed skill"
+            actual = temp / "old checkout"
+            published_file = repo / "plugins/codereview/skills/codereview/SKILL.md"
+            published_file.parent.mkdir(parents=True)
+            actual.mkdir()
+            install.symlink_to(actual, target_is_directory=True)
+            prefix = "---\nmetadata:\n  version: "
+
+            def git(*args):
+                return subprocess.check_output(["git", "-C", str(repo), *args], text=True)
+
+            published_file.write_text(prefix + "2.0.0\n---\n")
+            git("init", "-q")
+            git("config", "user.name", "Fixture")
+            git("config", "user.email", "fixture")
+            git("config", "commit.gpgsign", "false")
+            git("add", ".")
+            git("commit", "-qm", "Publicação da fixture")
+            published = git("rev-parse", "HEAD").strip()
+            published_file.write_text(prefix + "3.0.0\n---\n")
+            git("add", ".")
+            git("commit", "-qm", "Mudança local da fixture")
+            (actual / "SKILL.md").write_text(prefix + "1.0.0\n---\n")
+
+            resolved = subprocess.check_output(
+                shlex.split(resolve.replace("{SKILL_DIR}", str(install))), text=True
+            ).strip()
+            release_text = subprocess.check_output(
+                shlex.split(show.replace("<marketplace repo>", str(repo))
+                                .replace("<published ref>", published)), text=True
+            )
+            self.assertEqual(Path(resolved), actual / "SKILL.md")
+            self.assertEqual(Path(resolved).read_text(), prefix + "1.0.0\n---\n")
+            self.assertEqual(release_text, prefix + "2.0.0\n---\n")
+
+    def test_repair_preserves_shared_checkout(self):
+        text = (REF / "configuration.md").read_text(encoding="utf-8")
+        stale_copy = text.split("## Stale copy", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("point the installation at a versioned copy of that published tree", stale_copy)
+        self.assertIn("leave the shared checkout untouched", stale_copy)
 
 
 if __name__ == "__main__":
