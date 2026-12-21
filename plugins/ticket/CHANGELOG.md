@@ -1,5 +1,24 @@
 # Changelog — ticket
 
+## [1.15.4] — 2026-12-21
+
+### A descrição na releitura da criação, e o uso do `md2adf.py`
+
+Um `POST /rest/api/3/issue` com `description` nula criou o cartão sem erro. A releitura do B4 não
+pedia o campo, então o cartão sem descrição passaria por completo. O `GET` do B4 (`start.md`) e o de
+`campos.md` §Conferir que gravou agora pedem `description`, que tem de voltar como objeto. O texto
+traz o `PUT` que conserta o `null`.
+
+`campos.md` §Criar a issue numa chamada só mandava montar o ADF com um script próprio e não citava o
+`md2adf.py --doc`, que a skill já trazia. Agora o conversor vem primeiro, e o script próprio fica
+para o que ele não converte.
+
+`md2adf.py --help`, ou a chamada com argumento faltando, imprimia a descrição do script no lugar do
+uso, porque o índice do parágrafo da docstring era fixo. O script agora procura o parágrafo `Uso:`. O
+rc continua 2. `tests/test_md2adf.py` cobre a mensagem, a saída do `--doc` e os campos da releitura.
+
+A auditoria repetiu o aviso A4 e o erro G2 do `argument-hint` no frontmatter, dívida preexistente.
+
 ## [1.15.3] — 2026-12-21
 
 ### A carga das credenciais REST sob `set -u`

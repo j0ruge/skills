@@ -4,6 +4,12 @@ Registro por sessão da skill; o changelog **versionado** é `plugins/ticket/CHA
 (a entrada 1.4.0 de 2026-09-03 resume o que está aqui). Cada entrada registra **o que
 mudou e por quê** — a lição que a motivou, não só o diff.
 
+## 2026-12-21 — descrição na releitura e uso do `md2adf.py` (1.15.4)
+
+- A releitura da issue nova pede `description`: o Jira aceita o campo nulo sem erro.
+- O fluxo de criação cita o `md2adf.py --doc` antes do script próprio.
+- O `md2adf.py --help` mostra o uso, e não a descrição do script.
+
 ## 2026-12-21 — a carga das credenciais sob `set -u` (1.15.3)
 
 - `references/campos.md` traz o comando de carga para um shell com `set -u`. Uma atribuição de

@@ -184,7 +184,7 @@ def varredura(doc):
 def main(argv):
     args = [a for a in argv if a != '--doc']
     if len(args) != 2:
-        print(__doc__.strip().split('\n\n')[1], file=sys.stderr)
+        print(next(p for p in __doc__.split('\n\n') if p.startswith('Uso:')), file=sys.stderr)
         return 2
     with open(args[0], encoding='utf-8') as f:
         md = f.read()

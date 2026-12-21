@@ -1,4 +1,5 @@
 # Nomes publicos, em texto puro: isentam a camada 1 (nunca de segredo). Para mudar: python3 scripts/anonymity-gate.py --publico-add|--publico-remove NOME
+5.0
 agent
 agents
 analysis
@@ -30,6 +31,7 @@ extract
 flow
 forms
 frontend
+gate
 gpui
 hermes
 http2

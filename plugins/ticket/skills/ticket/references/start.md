@@ -305,7 +305,8 @@
    - `customfield_10016` = story points (número); `customfield_10020` = **id da
      sprint como número puro** (`405`, não `{"id": 405}`)
    - Omitir uma chave de `additionalAttributes` quando o dev não informou o valor
-   - `description` aqui é **ADF**, não markdown (o `--from-json` não converte)
+   - `description` aqui é **ADF**, não markdown (o `--from-json` não converte;
+     `scripts/md2adf.py --doc` converte, `campos.md` §Criar a issue numa chamada só)
    - Capturar a key retornada (ex.: `REP-605` ou `QUO-32`)
    - Se a versão do `acli` não tiver `--from-json`, criar sem custom fields
      (`create` simples) e gravá-los pelo `PUT /rest/api/3/issue/<KEY>` ou pelo
@@ -313,17 +314,19 @@
 
    **Quando houver fixVersion, prefira o REST — ele faz tudo numa chamada.** O
    `--from-json` do `acli` não escreve `fixVersions`. O comando, os dois ids
-   (`project`/`issuetype`) que o corpo exige, por que montar o ADF num script
-   gravado em arquivo e a varredura de marks antes do POST estão em `campos.md`
-   §Criar a issue numa chamada só (o SKILL.md roteia).
+   (`project`/`issuetype`) que o corpo exige, a conversão da descrição para ADF
+   com `scripts/md2adf.py --doc` e a varredura de marks antes do POST estão em
+   `campos.md` §Criar a issue numa chamada só (o SKILL.md roteia).
 
-4. **Confirmar que a issue nasceu completa** com a releitura do A6. Para
-   conferir `fixVersions` pelo conector, siga `campos.md` §fixVersion.
+4. **Confirmar que a issue nasceu completa** com a releitura do A6 mais
+   `description`, que volta como objeto; `null` é cartão sem descrição, que o Jira
+   cria sem erro (conserto em `campos.md` §Conferir que gravou). Para conferir
+   `fixVersions` pelo conector, siga `campos.md` §fixVersion.
 
    ```bash
    # Releitura conjunta pelo REST.
    curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" \
-     "$JIRA_BASE_URL/rest/api/3/issue/${PROJECT}-XXX?fields=status,assignee,fixVersions,customfield_10016,customfield_10020"
+     "$JIRA_BASE_URL/rest/api/3/issue/${PROJECT}-XXX?fields=status,assignee,description,fixVersions,customfield_10016,customfield_10020"
    ```
 
    ⚠️ **Não troque essa leitura por uma JQL aqui**: recém-criada, a issue ainda

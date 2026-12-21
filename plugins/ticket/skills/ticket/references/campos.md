@@ -246,9 +246,17 @@ Mais dois campos cabem na mesma chamada, e o B1 pergunta pelos dois:
 `project` e `issuetype` vão por **id**, que o `.jira-project` não guarda —
 duas chamadas os descobrem, uma vez por projeto (subseção seguinte).
 
-Monte o ADF com um script **gravado em arquivo** (`cat > /tmp/build-adf.py`),
-não com um heredoc canalizado para `python3 -`: um erro de sintaxe no meio de
-um heredoc longo aponta para "linha N de stdin" e obriga a repassar o script
+Escreva a descrição em markdown e converta com o script da skill, que já roda a
+varredura e não grava nada se ela reprovar (rc 1):
+
+```bash
+python3 <dir-da-skill>/scripts/md2adf.py descricao.md /tmp/descricao.json --doc   # só o <doc>
+```
+
+O conteúdo do arquivo vai em `fields.description`. Só para o que ele não converte
+(tabela, itálico, lista aninhada), monte o ADF com um script **gravado em arquivo**
+(`cat > /tmp/build-adf.py`), não com um heredoc canalizado para `python3 -`: um
+erro de sintaxe no meio de um heredoc longo aponta para "linha N de stdin" e obriga a repassar o script
 inteiro, enquanto o arquivo se conserta numa linha e roda de novo. Escrever
 JSON à mão é pior ainda: um `description` malformado é recusado **sem dizer
 qual nó** está errado — e montar por script não basta, porque o script também
@@ -296,14 +304,18 @@ Se o repo diz que foi, corrija o Jira (`PUT /version/<ID>` com `released` e
 
 ## Conferir que gravou (o passo que evita o backlog silencioso)
 
-**Um `GET` do REST lê os cinco campos de uma vez** — status, assignee,
-`fixVersions`, pontos e sprint — e responde **na hora**, inclusive para uma issue
-criada há um segundo. É o sensor pós-criação:
+**Um `GET` do REST lê os seis campos de uma vez** — status, assignee,
+`description`, `fixVersions`, pontos e sprint — e responde **na hora**, inclusive
+para uma issue criada há um segundo. É o sensor pós-criação:
 
 ```bash
 curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" \
-  "$J/issue/${PROJECT}-XXX?fields=status,assignee,fixVersions,customfield_10016,customfield_10020"
+  "$J/issue/${PROJECT}-XXX?fields=status,assignee,description,fixVersions,customfield_10016,customfield_10020"
 ```
+
+Na issue nova, `description` tem de voltar como **objeto**. O `POST` com `description`
+nula cria o cartão sem erro, e só esta leitura mostra o `null`. Aí, grave o doc com
+`PUT /issue/<KEY>` em `{"fields":{"description": <doc>}}` (`204`) e releia.
 
 Não é preciso alternar ferramenta por campo: o `acli view --fields` lê sprint e
 pontos, mas não `fixVersions` (§fixVersion), então o REST cobre os dois casos.

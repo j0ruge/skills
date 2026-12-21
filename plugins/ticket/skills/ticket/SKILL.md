@@ -4,7 +4,7 @@ description: "Jira ticket lifecycle, integrated with Git — create issues/sub-i
 argument-hint: "start (open) | split | close | status"
 compatibility: "Claude Code: o argument-hint acima é campo dele e só é lido no topo. Requer acli e credenciais Jira (JIRA_EMAIL, JIRA_API_TOKEN)."
 metadata:
-  version: 1.15.3
+  version: 1.15.4
 ---
 
 # Skill: Ticket — Gestão de Tickets Jira
@@ -146,8 +146,8 @@ Analise o argumento passado pelo usuário e execute o comando correspondente:
    avisando o dev. **Com fixVersion, prefira o REST** (`POST /rest/api/3/issue`, uma chamada grava
    tudo): antes, leia `references/campos.md §Criar a issue numa chamada só` e rode a varredura de marks de
    `references/templates.md` antes do POST.
-4. **Confirmar que nasceu completa** conforme o A6. Para reler `fixVersions` pelo conector,
-   siga `campos.md` §fixVersion. Campo não confirmado → avise o dev.
+4. **Confirmar que nasceu completa** conforme o A6, com `description` nos campos (objeto, não
+   `null`). `fixVersions` pelo conector: `campos.md` §fixVersion. Campo não confirmado → avise o dev.
 5. **Criar branch** como no A8.
 6. **Transicionar:** `acli jira workitem transition --key "${PROJECT}-XXX" --status "Em andamento"`.
 7. **Output:** ✅ issue criada · 🌿 branch · 📋 status · 🔗 sprint · 🎯 score.
