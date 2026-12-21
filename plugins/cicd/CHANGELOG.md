@@ -2,6 +2,18 @@
 
 Formato: [Semantic Versioning](https://semver.org/)
 
+## [2.40.4] — 2026-12-21
+
+### Migration aditiva não garante o rollback quando ela alarga um CHECK ou enum
+
+Na `cd-verification-and-rollback.md`, §2, no aviso de rollback do `SKILL.md` e na lição 60 da `lessons-learned.md`. As três diziam que migrations aditivas sobrevivem ao rollback. O schema sobrevive, e a leitura pode degradar calada: depois que a versão nova grava o valor novo, a imagem anterior lê um valor que o código dela não conhece. O código das duas versões anteriores, rodado sobre um registro em memória com o valor novo, manteve os totais e a regravação, mas devolveu a trilha vazia (`{}`) e classificou um item cancelado como em acompanhamento. O smoke do rollback não lê um registro desses.
+
+A frase foi corrigida nos três lugares, e o §2 ganhou o passo antes de promover: extrair o alvo do rollback com `git archive`, procurar todo consumidor do valor, rodá-los com o valor novo e com um controle conhecido, e escrever no runbook o que se mantém e o que degrada. A busca entra porque a classificação errada escapou da corrida e só apareceu na leitura do código.
+
+O portão de anonimato forçou duas trocas de palavra, sem mudar o sentido: "arranjo per-produto" na linha do `cicd` no `README.md` e "produção indisponível" na lição 60.
+
+Dívida pré-existente, não consertada aqui: nenhum ERRO ou AVISO no baseline da auditoria (`--claims --desc-budget 0`). O smoke do Codex em `docs/codex/smokes.json` segue na 2.40.3.
+
 ## [2.40.3] — 2026-12-18
 
 ### O `404 runner-registration` não é sempre token vencido

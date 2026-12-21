@@ -98,10 +98,29 @@ somebody must look), a failed rollback is an `::error::` with an explicit "produ
 down".
 
 **Migrations are not rolled back.** `prisma migrate deploy` (and `manage.py migrate`) have
-no down step, so the previous image runs against the newer schema. Additive migrations
-survive this; destructive ones don't. That asymmetry is an argument for keeping
+no down step, so the previous image runs against the newer schema. Destructive migrations
+break it; additive ones leave the schema readable. That asymmetry is an argument for keeping
 migrations additive in the deploy path, and for documenting the manual `migrate resolve`
 route in your runbook.
+
+**A readable schema is not readable data.** Widening a `CHECK` or an enum is additive and no
+old row violates it, but once the new version writes the new value, the previous image reads
+a value its code doesn't know. Nothing has to throw: a lookup by value can come back empty,
+enum validation can discard the whole record, a rule can fall into the wrong branch. The
+re-smoke above stays green, because it doesn't read such a row. Measured on 2026-12-21: the two
+previous versions, run on an in-memory record with the new status, kept totals and rewrites correct but returned
+an empty audit trail (`{}`) and classified a cancelled item as still being tracked.
+
+Before promoting a migration that widens a value set:
+
+1. Extract the rollback target into a throwaway directory
+   (`git archive <rollback-sha> | tar -x -C <dir>`) and list **every** consumer of that value
+   there. Running only the readers you remember is not enough: in the case above the wrong
+   classification escaped the run and was found by reading the code.
+2. Run those consumers on a record carrying the new value, and on a control record with a
+   value the old code knows. Without the control, an empty result may just be a bad setup.
+3. Write in the runbook's rollback section what holds and what the old version stops saying
+   or gets wrong, so whoever rolls back knows it before trusting the screen.
 
 ---
 

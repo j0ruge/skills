@@ -1,7 +1,7 @@
 ---
 name: cicd
 metadata:
-  version: 2.40.3
+  version: 2.40.4
 description: "GitHub Actions / Docker / GHCR pipeline troubleshooting and config, auto-routed by stack (Node/Prisma, Django/gunicorn, Vite). Self-hosted runner runbook — what breaks when you move a billed job onto one, which runner to trust for production — deploy-time proof (rollback with re-smoke, backup gates that check the dump), and Actions minute economics. Triggers — CI/CD, GitHub Actions, job never starts, Actions minutes/quota, GHCR auth, self-hosted runner, deploy queued, rollback/backup gate."
 ---
 
@@ -187,8 +187,10 @@ curl -fsS --max-time 10 https://<api-host>/health/ready | grep -q '"status":"ok"
 ```
 
 > Migrations are **not** reverted (`prisma migrate deploy` / `manage.py migrate` have no
-> down step), so the previous image runs against the newer schema. Additive migrations
-> survive that; destructive ones don't. See `cd-verification-and-rollback.md` §2.
+> down step), so the previous image runs against the newer schema. Destructive migrations
+> break it. Additive ones keep the schema readable, but a widened `CHECK`/enum can degrade
+> the old code's reads once the new version has written the new value. See
+> `cd-verification-and-rollback.md` §2 before promoting one.
 
 ### Frontend
 
