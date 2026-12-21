@@ -1,5 +1,26 @@
 # Changelog — `git-housekeeping`
 
+## [0.12.2] — 2026-12-21
+
+### O merge se confere pelo commit do PR, e o rascunho de amend pelo commit publicado
+
+Nasceu da limpeza de um repo com a default `staging`. Um PR mergeado por squash na `main`, que depois
+entrou na `staging`, saiu em `NÃO PROVADO` como "não na staging": o script lia só a base do PR e afirmava
+uma ausência que não tinha medido. Na mesma limpeza, branches ficaram presas pelo commit que um
+amend deixou no reflog, e o `git show` que a tabela mandava não dizia o que faltava na default.
+
+- **O quê (PR em outra branch):** o `gh` passa a devolver o `mergeCommit`. O PR cuja ponta é a da branch
+  prova também quando esse commit é ancestral da default, seja qual for a base. O commit feito depois
+  do merge continua segurando a branch. O motivo de quem fica diz qual commit não está na default, ou
+  que não foi conferido, quando o `gh` não o deu.
+- **O quê (amend):** a tabela de "não provado" manda comparar o commit antigo com o publicado, só nos
+  arquivos que o antigo toca, e diz que linhas ler. Depois de um rebase, o diff traz também o que outros
+  commits mudaram: na fixture, 13 inserções no lugar de 1.
+- **Por quê assim:** a base do PR diz onde ele foi mergeado, não onde o código está. A branch que o
+  relatório prendia só saía à mão, sem a reconferência do apply.
+- **Teste:** `tests/test_squash_levado_a_default.py`, que falhou antes da correção (3 de 5) e passa
+  depois, com os mutantes da correção mortos. O `gh` falso passou a devolver só os campos pedidos.
+
 ## [0.12.1] — 2026-12-18
 
 ### A branch que rastreia a default também sai por patch-id depois do cherry-pick

@@ -36,7 +36,9 @@ if args[:2] != ["pr", "list"] or os.environ.get("FAKE_GH_FAIL"):
     print("gh falso: falha pedida", file=sys.stderr)
     sys.exit(1)
 state = args[args.index("--state") + 1]
-print(json.dumps(json.load(open(os.environ["FAKE_GH_PRS"]))[state]))
+fields = args[args.index("--json") + 1].split(",")
+prs = json.load(open(os.environ["FAKE_GH_PRS"]))[state]
+print(json.dumps([{k: p[k] for k in fields} for p in prs]))   # como o gh: só os campos pedidos
 '''
 
 
@@ -147,17 +149,20 @@ class Fixture:
         else:
             self.git(self.clone, "merge", "-q", "--squash", name)
             self.git(self.clone, "commit", "-q", "-m", f"{name} (squash)")
+        merge_oid = self.git(self.clone, "rev-parse", "HEAD")
         self.git(self.clone, "push", "-q", "origin", into)
         self.git(self.clone, "switch", "-q", "main")
         if pr:
-            self.add_pr("merged", name, tip, base=into)
+            self.add_pr("merged", name, tip, base=into, merge_oid=merge_oid)
         return tip
 
-    def add_pr(self, state: str, head: str, head_oid: str, base: str = "main", cross: bool = False) -> int:
-        """Registra um PR no gh falso; devolve o número."""
+    def add_pr(self, state: str, head: str, head_oid: str, base: str = "main", cross: bool = False,
+               merge_oid: str = "") -> int:
+        """Registra um PR no gh falso (sem `merge_oid`, o `mergeCommit` é null); devolve o número."""
         number = len(self.prs["merged"]) + len(self.prs["open"]) + 1
         self.prs[state].append({"number": number, "headRefName": head, "headRefOid": head_oid,
-                                "baseRefName": base, "isCrossRepository": cross})
+                                "baseRefName": base, "isCrossRepository": cross,
+                                "mergeCommit": {"oid": merge_oid} if merge_oid else None})
         self.prs_file.write_text(json.dumps(self.prs), encoding="utf-8")
         return number
 
