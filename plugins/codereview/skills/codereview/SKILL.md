@@ -1,7 +1,7 @@
 ---
 name: codereview
 metadata:
-  version: 2.30.6
+  version: 2.30.7
 description: Pre-PR review with severity grading and tiered model routing. Detects TOCTOU races, accessibility gaps, hardcoded secrets, silent-blinding sensors (swallowed errors, negative verdicts, gates aimed at the wrong file), docs drift, and dead code via a whole-repo sweep. Report carries an Overall Grade table + Recommended Actions. Stack-agnostic, TypeScript/React defaults. Triggers — code review, pre-PR, secrets scan, accessibility audit, dead code, silent failure, code health.
 ---
 
@@ -119,7 +119,7 @@ For each CODE file, probe candidate test file paths — same dir (`{Base}.test.{
 
 Phase A hands Phases B and C: BASE_BRANCH, BRANCH_NAME, MERGE_BASE, DIFF_STAT, COMMIT_LOG, the FILES list (path, category, test_status), COUNTS per category, SECRETS_PRESCAN and, on a re-review, PROSE_SCOPE.
 
-If CHANGED_FILES empty, dirty `git status --porcelain` → `worktree` mode (`references/configuration.md`). Both empty → output "No changes detected between this branch and `{BASE_BRANCH}`." and stop — unless the user scoped paths: then empty is a pathspec error (configuration.md §Path-scoped reviews).
+Run `git status --porcelain` on every review. Dirty: `worktree` mode if CHANGED_FILES empty, else *Commits plus pending work* (configuration.md). Both empty → say "No changes detected between this branch and `{BASE_BRANCH}`." and stop; under scoped paths, it's a pathspec error (§Path-scoped reviews).
 
 More than 15 CODE files: order the groups by change size (diff stat lines); every file still gets an agent, none is cut.
 

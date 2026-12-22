@@ -2,6 +2,23 @@
 
 Formato: [Semantic Versioning](https://semver.org/)
 
+## [2.30.7] — 2026-12-22
+
+### Commits com trabalho pendente: o pendente não some mais da revisão
+
+Patch: uma lição de uma revisão (codereview 2.30.6), sem mudar gatilho.
+
+- **A Fase A roda `git status --porcelain` em toda revisão** (`SKILL.md` e o modo `worktree` em
+  `references/configuration.md`). O modo só ligava com o diff commitado vazio. Numa branch com um
+  commit e trabalho pendente, `{MERGE_BASE}...HEAD` cobria 7 arquivos dos 13 do diff contra a árvore
+  de trabalho, e um arquivo novo não rastreado não entrava em nenhum dos dois. A revisão e o pré-scan de
+  segredos não avisavam. Agora, se o pedido inclui o pendente, o modo usa `{MERGE_BASE}` no lugar de
+  `HEAD` e soma os não rastreados. Se não inclui, ou não diz, o cabeçalho nomeia o que não foi revisado.
+- A sonda de docstrings do `references/report-template.md` parte do `{MERGE_BASE}` nesse caso.
+- Três testes, um deles com uma fixture git que roda os comandos escritos na regra.
+- No `SKILL.md`, a frase nova substitui a antiga sem mudar o tamanho. Os avisos C1 (tamanho) e C2
+  (referências encadeadas) são dívida anterior.
+
 ## [2.30.6] — 2026-12-19
 
 - A Fase A resolve o link da skill carregada no Codex e compara a versão do alvo com a

@@ -8,6 +8,7 @@ Todo achado de documentação traz um tipo, `behavior` ou `form`, e a linha Docu
 tabela escrita, não da leitura livre da escala. O verificador da rodada de verificação e a Fase C
 leem esses trechos pelo texto: se um deles some ou muda de redação, este teste fica vermelho.
 """
+import re
 import shlex
 import subprocess
 import sys
@@ -193,6 +194,48 @@ class TestMutanteNoCodigoMovido(unittest.TestCase):
         for trecho in ("one mutant per guard the fix added, and per branch of code it moved or extracted",
                        "A move adds no guard, so nothing else asks"):
             self.assertIn(trecho, t)
+
+
+class TestCommitsComPendente(unittest.TestCase):
+    """Numa branch com commit e trabalho pendente, `{MERGE_BASE}...HEAD` tirava o pendente da
+    revisão e do pré-scan sem avisar: o modo `worktree` só ligava com o diff commitado vazio."""
+
+    def test_fase_a_confere_o_status_tambem_com_commits(self):
+        fase_a = SKILL.read_text(encoding="utf-8").split("### Phase A:", 1)[1].split("\n### ", 1)[0]
+        self.assertIn("Run `git status --porcelain` on every review", fase_a)
+        self.assertIn("*Commits plus pending work*", fase_a)
+
+    def test_comandos_da_regra_cobrem_commit_pendente_e_nao_rastreado(self):
+        t = (REF / "configuration.md").read_text(encoding="utf-8")
+        regra = t.split("**Commits plus pending work**", 1)[1].split("Measured", 1)[0]
+        self.assertIn("names the pending files left out", regra)
+        rastreados, novos = re.findall(r"`(git (?:diff \{MERGE_BASE\} --name-only|ls-files [^`]+))`", regra)
+        with tempfile.TemporaryDirectory() as repo:
+            def git(*args):
+                return subprocess.check_output(["git", "-C", repo, *args], text=True)
+
+            def commit(msg):
+                git("add", ".")
+                git("-c", "user.name=Fixture", "-c", "user.email=fixture", "-c", "commit.gpgsign=false",
+                    "commit", "-qm", msg)
+
+            git("init", "-q")
+            for nome in ("commitado", "pendente"):
+                (Path(repo) / nome).write_text("a\n")
+            commit("base")
+            base = git("rev-parse", "HEAD").strip()
+            (Path(repo) / "commitado").write_text("b\n")
+            commit("mudança")
+            (Path(repo) / "pendente").write_text("b\n")
+            (Path(repo) / "novo").write_text("b\n")
+            vistos = [git(*shlex.split(c.replace("{MERGE_BASE}", base))[1:]).split()
+                      for c in (rastreados, novos)]
+        self.assertEqual(vistos, [["commitado", "pendente"], ["novo"]])
+
+    def test_sonda_de_docstring_parte_do_merge_base(self):
+        t = (REF / "report-template.md").read_text(encoding="utf-8")
+        self.assertIn("`git diff -U0 {MERGE_BASE} -- <file>` when commits and pending work are reviewed "
+                      "together", t)
 
 
 class TestCodexInstalledCopy(unittest.TestCase):
