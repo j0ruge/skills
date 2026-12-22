@@ -1,5 +1,18 @@
 # Changelog — zitadel-idp
 
+## [0.28.1] — 2026-12-22
+
+### Fixed
+
+- **`AddHumanUser` não lê `organizationId`** (Quirks 5 e 27, o segundo também no `SKILL.md`, em `quirks.md`, `api-cheatsheet.md` §"Seed an
+  admin user", `api-v1-to-v2-mapping.md` §3 e §4, `role-migration.md` e `troubleshooting.md`). **O quê**: a skill mandava
+  pôr `organizationId` no corpo do `AddHumanUser`. O campo certo é `organization.orgId`, ou o header `x-zitadel-orgid`.
+  A frase "o header é ignorado na v2" também caiu, porque esta chamada o obedece. **Por quê**: com o nome errado a API
+  responde `200` e cria a conta na org do PAT. Num lote real, duas contas nasceram na org errada e tiveram de ser
+  apagadas e refeitas. Medido em v4.15.0 nas oito combinações de chamada e campo, com releitura do `resourceOwner`. O
+  `CreateUser` exige `organizationId` e responde `400` sem ele. Sintoma que teria evitado: conta criada com `200`
+  que não aparece na busca da org certa.
+
 ## [0.28.0] — 2026-12-18
 
 ### Added

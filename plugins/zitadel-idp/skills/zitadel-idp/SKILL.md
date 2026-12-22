@@ -1,7 +1,7 @@
 ---
 name: zitadel-idp
 metadata:
-  version: 0.28.0
+  version: 0.28.1
 description: "Self-hosted Zitadel v4 OIDC field guide — a numbered quirk catalogue, working docker-compose and an idempotent TypeScript bootstrap. High-friction traps: FirstInstance env placement, JWT/JWKS over self-signed HTTPS, `--tlsMode external` and the console's mixed-content `Failed to fetch`, v2.66→v4, API v1→v2, silent-renew, 401 storms, UI language from the `locale` claim. Triggers — zitadel, oidc self-hosted, JWKS, masterkey, v2.66→v4, tlsMode external, pre-cutover check, locale claim."
 ---
 
@@ -86,7 +86,7 @@ These bite first-time Zitadel integrators consistently. One line per quirk; the 
 24. v2.66.x `start-from-init` does not reliably read `ZITADEL_MASTERKEY` (`panic: No master key provided`); pass `--masterkey`, and from then on read `ps` and `docker inspect` (`Args`, `Config.Cmd`, `Config.Env`) by count or length: dumped whole, they print the key.
 25. Login UI v2 in v4 is a separate container (`ghcr.io/zitadel/zitadel-login`): deploy it or turn `loginV2.required` off, and pick one.
 26. v2 idempotence uses deterministic IDs and treats `ALREADY_EXISTS` as success.
-27. v2 moves the contextual org id from the header into the body (`missing organization_id`).
+27. v2 moves the contextual org id from the header into the body (`missing organization_id`); `AddHumanUser` wants `organization.orgId` and drops `organizationId` in silence, so the user is born in the PAT's org.
 28. Login UI v2 auto-provisioning is broken in v4.15.0 (`Awaiting file and reading token` or `Errors.Instance.Domain.AlreadyExists`).
 29. The OIDC `client_id` is the numeric `clientId`, not your `applicationId` UUID (`Errors.App.NotFound`).
 30. `ZITADEL_BOOTSTRAP_ENV` must be set explicitly in CD (it silently defaults to `dev`), and `bootstrap.json` refreshes only when the bootstrap runs.

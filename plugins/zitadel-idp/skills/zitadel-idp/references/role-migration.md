@@ -233,8 +233,8 @@ v4.15.0. The path you would guess by analogy —
 ```
 
 The working call is REST v1, with the project in the **path** and the org in the
-**header** (Quirk 27's transition rule: the header is harmless on v2 calls, so an
-HTTP helper can set it unconditionally):
+**header** (Quirk 27's transition rule: an HTTP helper can set it on every call, as long as
+it is the right org, because `AddHumanUser` v2 obeys it):
 
 ```http
 POST /management/v1/projects/{projectId}/roles/_search

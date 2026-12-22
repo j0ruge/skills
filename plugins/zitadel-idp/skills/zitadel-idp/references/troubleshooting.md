@@ -888,7 +888,7 @@ If the failure persists without those envs, your underlying issue is somewhere e
 
 **Symptom**: You upgraded the IdP **and** simultaneously refactored some bootstrap calls from v1 to v2 (Connect protocol). The v1 calls work; the v2 calls fail with `INVALID_ARGUMENT: missing organization_id` even though the bootstrap script sets `x-zitadel-orgid` header globally on its HTTP client.
 
-**Cause**: Quirk 27 — v2 carries org context in the **body** (`organizationId`), not the header. The header is harmless but ignored on v2 calls. You dropped the global header during refactor (or didn't), but didn't add the body field — that's the missing piece.
+**Cause**: Quirk 27 — v2 carries org context in the **body** (`organizationId`), not the header. The header does not replace a required body field (`AddHumanUser`, which has no required org field, does obey the header: `api-v1-to-v2-mapping.md` §4). You dropped the global header during refactor (or didn't), but didn't add the body field — that's the missing piece.
 
 **Fix**: for each v2 call, ensure the body includes the `organizationId` (or per-resource equivalent — sometimes nested as `org.id` or `resourceOwner`). Check `api-v1-to-v2-mapping.md §3` for the convention. Don't refactor everything at once — keep v1 and v2 calls in the same script and migrate gradually.
 

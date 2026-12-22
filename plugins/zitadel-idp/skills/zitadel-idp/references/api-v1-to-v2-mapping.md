@@ -163,7 +163,7 @@ Content-Type: application/json
 
 **Common refactor failure mode**: dropping the header but forgetting to add the body field. Symptom is `INVALID_ARGUMENT: missing organization_id` (or per-resource equivalent). When you see that, grep your refactored code for the call site — the field is missing, not the auth.
 
-The header is **harmless on v2 calls** (ignored). You can leave `x-zitadel-orgid` set globally on your HTTP client during the transition without breaking v2 calls — useful when v1 and v2 calls share the same client.
+You can leave `x-zitadel-orgid` set globally on your HTTP client during the transition — useful when v1 and v2 calls share the same client. It is **not always ignored**, though: `AddHumanUser` obeys it when the body names no org (§4), so a stale global header decides where the user is born.
 
 ## §4. Body-shape changes worth flagging
 
@@ -204,6 +204,17 @@ Field renames worth singling out:
 - `userName` → `username` (lower-case n)
 - `email.isEmailVerified` → `email.isVerified`
 - `initialPassword` → `password.{ password, changeRequired }` (object now)
+- **The org is `organization: { "orgId": "…" }`, not `organizationId`.** The wrong name fails in silence: `200`, and the user lands in the PAT's own org. The response looks like a success, so nobody notices until someone looks for the account in the right org. Measured on v4.15.0 (2026-12-22), with a PAT whose org is not the target, reading `details.resourceOwner` back with `GetUserByID`:
+
+  | Call | Org sent as | User is born in |
+  |---|---|---|
+  | `AddHumanUser` and `POST /v2/users/human` | `organizationId` in the body | **the PAT's org, no error** |
+  | same two | `organization.orgId` in the body | the target org |
+  | same two | `x-zitadel-orgid` header, no org in the body | the target org |
+  | `CreateUser` (`{organizationId, username, human:{profile, email, password}}`) | `organizationId` in the body | the target org |
+  | `CreateUser` | nothing | `400 invalid CreateUserRequest.OrganizationId` |
+
+  Prefer `CreateUser` in new scripts: it is the one that refuses a missing org.
 - `preferredLanguage`: `pt-BR` (v1 accepted) → `pt` (v2 only accepts ISO-639-1 short codes — same as Quirk 22 for custom_login_text). If you pass `pt-BR` you'll get `400 LANG-...`.
 
 ### `CreateApplication` (replaces `apps/oidc`) — discriminator + nested config (v4.15 verified)
