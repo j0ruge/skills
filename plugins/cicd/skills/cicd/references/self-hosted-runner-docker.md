@@ -816,9 +816,23 @@ usa; com outro caminho o marcador nunca aparece e a troca nunca acontece.
 Provado em 22/12/2026 com agentes falsos: cópia sem marcador, runner mudo, `bin/` apagado, morte
 entre os dois `ln -s`, marcador de versão mais antiga e nenhuma versão disponível. A versão anterior
 do script também recuperou uma cópia (`docker commit`) do contêiner morto de 22/10.
-**Limite:** runners com o script já executaram deploys, mas nenhum auto-update real rodou ainda com
-ele no lugar. Aplique num runner só e, depois do próximo update, antes de repetir nos outros,
-confira `docker logs <runner> | grep 'update concluído'` e a `Current runner version`.
+
+Provado também com um update **real**, no mesmo dia: um runner em serviço repetia `Runner will exit
+shortly for update` sem trocar de versão, com `bin.2.338.2/` e o `_update.sh` prontos. Numa cópia
+dele (`docker commit`, `--network none`), o script sem o marcador não mudou nada, e com o marcador
+levou `Runner.Listener --version` de 2.335.1 a 2.338.2.
+**Limite:** a troca real rodou na cópia; num runner em serviço, falta ver o próximo update. Confira
+`docker logs <runner> | grep 'update concluído'` e a `Current runner version`.
+
+**Sem Dockerfile próprio** (`image: myoung34/github-runner`), monte o script e troque o `entrypoint`
+no compose. Trocar o `entrypoint` zera o `CMD` da imagem, por isso o `command` vai junto:
+
+```yaml
+entrypoint: ["/bin/bash", "-c", 'bash /usr/local/bin/concluir-update.sh && exec /entrypoint.sh "$$@"', "--"]
+command: ["./bin/Runner.Listener", "run", "--startuptype", "service"]
+volumes:
+  - ./concluir-update.sh:/usr/local/bin/concluir-update.sh:ro
+```
 </CRITICAL>
 
 > **Corolário — caveat à lição 45 (pin por digest)**: pinar a imagem do **runner** por digest é **contraproducente sem cadência de bump**. A lição 45 vale para `node`/`nginx`/`postgres` (imutabilidade desejável), mas o GitHub **força currency de versão** do runner — um digest congelado garante que, em 1–2 meses, a versão fica deprecada e cai no §8. Para o runner, escolha conscientemente: (a) `:latest` + auto-update ligado (sempre atual, menos reproduzível), OU (b) pin por digest + **cron/rotina mensal de `docker compose pull`**. Não pine sem o (b).

@@ -2,6 +2,19 @@
 
 Formato: [Semantic Versioning](https://semver.org/)
 
+## [2.40.7] — 2026-12-22
+
+### O `concluir-update.sh` provado com um update real, e a receita para a imagem sem Dockerfile
+
+Na `self-hosted-runner-docker.md`, §8a, e na lição 121. O texto dizia que nenhum auto-update real tinha rodado com o script.
+
+- **Prova.** Um runner em serviço baixava a 2.338.2 e nunca trocava. Numa cópia dele, sem rede, o script não mudou nada sem o marcador e, com ele, levou a versão de 2.335.1 a 2.338.2. Num runner em serviço, a troca ainda não foi vista, e o texto diz isso.
+- **Receita.** Quem usa a imagem pronta, sem Dockerfile, monta o script e troca o `entrypoint` no compose, repetindo o `command`, que a troca zera. Nove runners com a imagem pronta subiram assim.
+
+Linha removida: o limite "nenhum auto-update real rodou ainda", superado pela prova acima.
+
+Dívida pré-existente, não consertada aqui: nenhum ERRO ou AVISO no baseline da auditoria (`--claims --desc-budget 0`). O smoke do Codex em `docs/codex/smokes.json` segue numa versão anterior.
+
 ## [2.40.6] — 2026-12-22
 
 ### O `concluir-update.sh` só troca quando o `_update.sh` prova que a cópia terminou
