@@ -2,6 +2,19 @@
 
 Formato: [Semantic Versioning](https://semver.org/)
 
+## [2.40.5] — 2026-12-22
+
+### O contêiner mata o auto-update no meio da troca, e o entrypoint pode concluí-la
+
+Na `self-hosted-runner-docker.md`, §8a (e ponteiros no §8, no §8b e no template do entrypoint), nas lições 87 e 121, em duas linhas do `symptom-index.md` e no gotcha do `DISABLE_AUTO_UPDATE` do `SKILL.md`. O texto dizia que não se sabia o que decide entre o runner mudo e o runner em rc 127, que o update era "estruturalmente impossível" e que só o bump do `FROM` consertava, com o conserto marcado como não verificado.
+
+- **Causa.** O agente sai para se atualizar, o entrypoint termina e o contêiner leva junto o `update.sh` em segundo plano. Num runner morto, o `SelfUpdate-*.log` para depois de remover `bin/` e antes do `ln -s`, com a versão nova já baixada ao lado. Com o `update.sh.template` real e um agente falso, variar só o tempo entre a saída do agente e a do contêiner produz os dois modos. No caso mudo real, a causa segue inferência, e o texto diz isso.
+- **Conserto.** O `concluir-update.sh`, chamado no entrypoint, aponta `bin` e `externals` para a maior versão completa já baixada. Só o bump deixa o próximo update falhar igual. O script cobre também a morte entre os dois `ln -s`, que deixaria `externals` ausente. Limites escritos no §8a: nenhum auto-update real rodou com ele, e a completude de `externals.<versão>/` não é conferida.
+
+Linhas removidas: "estruturalmente impossível", "nunca o runtime", "conserto NÃO verificado" e "não se sabe o que decide" foram refutadas pela medição acima; o resto do §8a foi fundido num bloco só.
+
+Dívida pré-existente, não consertada aqui: nenhum ERRO ou AVISO no baseline da auditoria (`--claims --desc-budget 0`). O smoke do Codex em `docs/codex/smokes.json` segue numa versão anterior.
+
 ## [2.40.4] — 2026-12-21
 
 ### Migration aditiva não garante o rollback quando ela alarga um CHECK ou enum

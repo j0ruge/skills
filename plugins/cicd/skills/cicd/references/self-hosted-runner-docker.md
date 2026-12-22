@@ -371,6 +371,7 @@ if [[ -S /var/run/docker.sock ]]; then
   fi
 fi
 
+# Auto-update ligado: chame aqui o concluir-update.sh do §8a.
 exec /entrypoint.sh "$@"
 ```
 
@@ -703,7 +704,7 @@ docker logs --tail 10 <runner> | grep -E 'Current runner version|Listening for J
 # Esperado: versão nova, "Listening for Jobs", SEM "deprecated". RestartCount volta a 0.
 ```
 
-**Fix durável — ligar o auto-update (recomendado)**. Ver §8a. Com auto-update o binário se atualiza em runtime e o §8 deixa de recorrer; `docker compose pull` periódico vira só cinto-e-suspensório. ⚠️ O auto-update tem dois modos de falha medidos, ambos no §8a, e o segundo mata o runner.
+**Fix durável — ligar o auto-update (recomendado)**. Ver §8a. Com auto-update o binário se atualiza em runtime e o §8 deixa de recorrer; `docker compose pull` periódico vira só cinto-e-suspensório. ⚠️ Em contêiner, a troca pode morrer no meio: o runner emudece ou cai em rc 127. O script do §8a a conclui no start seguinte.
 
 ### §8a. `DISABLE_AUTO_UPDATE` é footgun: qualquer valor não-vazio (até `"0"`) desliga
 
@@ -715,37 +716,36 @@ runner:
     ACCESS_TOKEN: ${RUNNER_ACCESS_TOKEN:-}
     # NÃO definir DISABLE_AUTO_UPDATE — presença de QUALQUER valor desliga o auto-update.
     # Sem a var, o binário tenta se auto-atualizar quando o GitHub exige. Isso evita o §8,
-    # mas o update pode deixar o runner sem bin/ e matá-lo: ver o segundo modo, abaixo.
+    # mas o contêiner pode morrer no meio da troca: ver os dois modos e o script, abaixo.
 ```
 
 Aplicar exige recriar o container (a env é lida no start): `docker compose up -d --force-recreate <runner>`. Confirmar que sumiu de fato: `docker exec <runner> printenv DISABLE_AUTO_UPDATE` deve **não** retornar nada.
 
 <CRITICAL>
-**Num runner efêmero com entrypoint que limpa state, o auto-update é ESTRUTURALMENTE
-impossível — ligado ou desligado.** O `DISABLE_AUTO_UPDATE` não é a única forma de não
-atualizar.
+**Num runner conteinerizado, o auto-update ligado baixa a versão nova e pode não terminar a
+troca.** O `DISABLE_AUTO_UPDATE` não é a única forma de não atualizar.
 
-O update do runner tem duas metades: ele baixa `bin.<nova>/` e, **ao sair**, roda um script que
-troca `bin/` pelo novo. Se o entrypoint apaga `.runner`/`.credentials` e o contêiner reinicia,
-a segunda metade nunca acontece: o processo volta do `bin/` que veio **na imagem** — imutável
-quando o `FROM` é pinado por digest. O runner então baixa de novo, tenta de novo, e o único
-vestígio é o `bin.<nova>/` acumulando ao lado e o `RestartCount` subindo devagar (28 em ~3
-semanas, não milhares — por isso não se parece com crashloop).
+O update tem duas metades: o agente baixa `bin.<nova>/` e `externals.<nova>/` e **sai**; um
+`update.sh` em segundo plano espera o agente sair, move `bin/` e `externals/` para
+`<nome>.<versão velha>/` e só então cria os links para a versão nova. No contêiner, o entrypoint
+termina logo depois do agente, e o contêiner leva o `update.sh` junto. O ponto em que ele morre dá
+o modo de falha:
 
-Medido em 18/09/2026: `bin/` de ago/2024 (2.319.1) com `bin.2.337.0/` baixado em 1º/set,
-`DISABLE_AUTO_UPDATE` **ausente** (auto-update ligado), e o runner mudo mesmo assim. Quem
-conserta é o bump do `FROM` — nunca o runtime. Sintoma completo no §8b.
-</CRITICAL>
+| O `update.sh` morre | `bin/` na camada gravável | O runner |
+| --- | --- | --- |
+| antes de mover `bin/` | o antigo, com `bin.<nova>/` ao lado | volta na versão velha e pode emudecer (§8b) |
+| depois de mover `bin/`, antes do `ln -s` | ausente | `Restarting (127)` em laço |
 
-<CRITICAL>
-**O mesmo update tem um segundo modo de falha: o runner não fica mudo, ele morre.** "Volta do
-`bin/` da imagem", acima, só vale para um contêiner **recriado**. `restart: always` reinicia o
-**mesmo** contêiner, com a mesma camada gravável: se o update apagou `bin/` nela, o `bin/` da
-imagem não volta.
+`restart: always` reinicia o **mesmo** contêiner, com a mesma camada gravável: o `bin/` da imagem
+só volta se o contêiner for **recriado**.
 
-Medido em 06/11/2026, em dois runners de repos diferentes, com `EPHEMERAL=true` e
-`DISABLE_AUTO_UPDATE` ausente. O update para a 2.338.0 rodou em 22/10 e 23/10, e desde então o
-contêiner sai com rc 127 em laço, 64.713 e 57.969 falhas no log:
+**Modo mudo**, medido em 18/09/2026: `bin/` de ago/2024 (2.319.1) com `bin.2.337.0/` baixado em
+1º/set e `DISABLE_AUTO_UPDATE` **ausente**. O `RestartCount` sobe devagar (28 em ~3 semanas), por
+isso não se parece com crashloop. Que este caso real tenha a causa da tabela é inferência: o
+`SelfUpdate-*.log` que termina em `Waiting for Runner.Listener` (§8b) combina com ela.
+
+**Modo rc 127**, medido em 06/11/2026 em dois runners de repos diferentes, com `EPHEMERAL=true`. O
+update para a 2.338.0 rodou em 22/10 e 23/10, e desde então houve 64.713 e 57.969 falhas no log:
 
 ```text
 ldd: ./bin/libcoreclr.so: No such file or directory
@@ -754,24 +754,61 @@ ldd: ./bin/libcoreclr.so: No such file or directory
 Caught EXIT - Deregistering runner
 ```
 
+A causa foi lida no runner de 22/10: o `SelfUpdate-*.log` acaba em `removed directory
+'/actions-runner/bin'` e `move /actions-runner/externals …`, sem a linha `Create junction bin
+folder` que vem a seguir no `update.sh.template`. Os dois modos se reproduziram em 22/12/2026 com
+esse template e um agente falso, variando só o tempo entre a saída do agente e a do contêiner.
+
 Separe os dois modos pela camada gravável, que se lê com o contêiner em laço:
 
 ```bash
 docker diff <runner> | grep -E '/actions-runner/bin(\.|$)'
-# D /actions-runner/bin + os bin.<versão> presentes: é este modo
+# D /actions-runner/bin + os bin.<versão> presentes: é o modo rc 127
 ```
 
 **O `Caught EXIT - Deregistering runner` apaga o rastro na API:** o runner some da lista
 (`total_count` 0), em vez de ficar `offline`. Vigia que só olha os runners listados fica verde
 (§11 C, lição 122).
 
-**O conserto NÃO foi verificado.** Recriar o contêiner traz de volta o `bin/` da imagem, com a
-versão antiga, e o mesmo update pode ser oferecido de novo. O caminho provável é bumpar o `FROM`
-e decidir sobre o auto-update, mas isso é hipótese. Recrie um runner só, de forma controlada, e
-observe antes de repetir nos outros.
+**Conserto: bump do `FROM` e o entrypoint concluindo a troca.** O bump, com o contêiner recriado,
+repõe o runner agora, mas sozinho deixa o próximo auto-update falhar do mesmo jeito. Copie este
+script para a imagem (`COPY` + `chmod +x`) e chame-o no entrypoint próprio, antes do
+`exec /entrypoint.sh "$@"`:
 
-Também **não se sabe** o que decide entre os dois modos: em 18/09 o `bin/` ficou no lugar, em
-22/10 sumiu. Não atribua à versão nem à imagem sem medir.
+```bash
+#!/usr/bin/env bash
+# concluir-update.sh [diretório do runner]: termina a troca que o update.sh não terminou.
+set -euo pipefail
+cd "${1:-/actions-runner}"
+
+# Só serve a versão cujo binário roda e declara a versão da própria pasta.
+versao_de() { "./$1/Runner.Listener" --version 2>/dev/null || true; }
+
+atual=$(versao_de bin)
+nova=$atual
+for dir in bin.*; do
+  v=${dir#bin.}
+  [[ -d "$dir" && -d "externals.$v" && "$(versao_de "$dir")" == "$v" ]] || continue
+  [[ "$(printf '%s\n' "$nova" "$v" | sort -V | tail -1)" == "$v" ]] && nova=$v
+done
+
+# O `! -d externals` cobre a morte entre os dois `ln -s`.
+if [[ -d "bin.$nova" && ( "$nova" != "$atual" || ! -d externals ) ]]; then
+  rm -rf bin externals
+  ln -s "bin.$nova" bin
+  ln -s "externals.$nova" externals
+  echo "[entrypoint] update concluído: ${atual:-sem bin/} → $nova"
+elif [[ -z "$atual" ]]; then
+  echo "[entrypoint] ERRO: bin/ ausente e nenhuma versão completa ao lado; recrie o contêiner." >&2
+  exit 1
+fi
+```
+
+Provado em 22/12/2026 na reprodução acima, nos dois modos, e numa cópia (`docker commit`) do
+contêiner morto de 22/10, em que `./bin/Runner.Listener --version` voltou a responder `2.338.0`.
+**Limites:** nenhum auto-update real rodou ainda com o script no lugar, e ele confere que
+`externals.<versão>/` existe, não que está completo. Aplique num runner só e, depois do próximo update, antes de repetir
+nos outros, confira `docker logs <runner> | grep 'update concluído'` e a `Current runner version`.
 </CRITICAL>
 
 > **Corolário — caveat à lição 45 (pin por digest)**: pinar a imagem do **runner** por digest é **contraproducente sem cadência de bump**. A lição 45 vale para `node`/`nginx`/`postgres` (imutabilidade desejável), mas o GitHub **força currency de versão** do runner — um digest congelado garante que, em 1–2 meses, a versão fica deprecada e cai no §8. Para o runner, escolha conscientemente: (a) `:latest` + auto-update ligado (sempre atual, menos reproduzível), OU (b) pin por digest + **cron/rotina mensal de `docker compose pull`**. Não pine sem o (b).
@@ -823,7 +860,7 @@ docker exec <runner> sh -c 'cat /actions-runner/*.version; ls -d /actions-runner
 ```
 
 Um diretório `bin.<versão-nova>/` ao lado de um `bin/` antigo é prova direta: o auto-update
-obedeceu, baixou, e o swap não aterrissou. Veja o §8a para o porquê estrutural.
+obedeceu, baixou, e o swap não aterrissou. Veja no §8a a causa e o script que conclui a troca.
 
 **E ele é um indicador ANTECEDENTE, não um post-mortem** — este é o ponto que faz valer
 checá-lo por rotina. No caso medido ele estava lá desde 01/09, com o runner ainda pegando jobs
