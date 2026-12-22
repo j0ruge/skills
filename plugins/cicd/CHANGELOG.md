@@ -2,6 +2,20 @@
 
 Formato: [Semantic Versioning](https://semver.org/)
 
+## [2.40.6] — 2026-12-22
+
+### O `concluir-update.sh` só troca quando o `_update.sh` prova que a cópia terminou
+
+Na `self-hosted-runner-docker.md`, §8a, e nas lições 87 e 121. O script da 2.40.5 aceitava qualquer `externals.<versão>/` presente. Um contêiner que caísse no meio da cópia deixava a pasta incompleta, e o start seguinte a promovia. A falha foi apontada numa revisão de código do script em uso.
+
+- **Conserto.** O agente copia `bin`, depois `externals`, e só então gera o `_update.sh` no diretório de trabalho (`SelfUpdater.cs`, tags v2.319.1, v2.338.0 e v2.339.1). O script passa a exigir esse arquivo, lê dele a versão e o apaga no fim, para que não avalize uma cópia futura.
+- **Uso.** O diretório de trabalho vem do segundo argumento ou de `RUNNER_WORKDIR`. Sem nenhum dos dois, o script para com erro, em vez de nunca achar o marcador em silêncio.
+- **Limite.** Nenhum auto-update real rodou ainda com o script no lugar.
+
+Linhas removidas: a busca pela maior `bin.*`, trocada pela versão que o marcador declara, e o limite "não que está completo", resolvido.
+
+Dívida pré-existente, não consertada aqui: nenhum ERRO ou AVISO no baseline da auditoria (`--claims --desc-budget 0`). O smoke do Codex em `docs/codex/smokes.json` segue numa versão anterior.
+
 ## [2.40.5] — 2026-12-22
 
 ### O contêiner mata o auto-update no meio da troca, e o entrypoint pode concluí-la

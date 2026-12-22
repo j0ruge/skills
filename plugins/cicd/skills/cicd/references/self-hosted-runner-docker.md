@@ -777,38 +777,48 @@ script para a imagem (`COPY` + `chmod +x`) e chame-o no entrypoint próprio, ant
 
 ```bash
 #!/usr/bin/env bash
-# concluir-update.sh [diretório do runner]: termina a troca que o update.sh não terminou.
+# concluir-update.sh [diretório do runner] [diretório de trabalho]
+# Termina a troca que o update.sh não terminou.
 set -euo pipefail
 cd "${1:-/actions-runner}"
+marcador="${2:-${RUNNER_WORKDIR:?defina RUNNER_WORKDIR ou passe o diretório de trabalho}}/_update.sh"
 
-# Só serve a versão cujo binário roda e declara a versão da própria pasta.
+# O agente só gera o marcador depois de copiar a versão inteira. Sem ele,
+# `bin.<nova>/` ao lado pode ser cópia interrompida.
+nova=""
+[[ -f "$marcador" ]] && nova=$(sed -n 's/^downloadrunnerversion=//p' "$marcador")
+
+# `--version` confirma que o binário roda; o `sort -V` impede voltar versão.
 versao_de() { "./$1/Runner.Listener" --version 2>/dev/null || true; }
-
 atual=$(versao_de bin)
-nova=$atual
-for dir in bin.*; do
-  v=${dir#bin.}
-  [[ -d "$dir" && -d "externals.$v" && "$(versao_de "$dir")" == "$v" ]] || continue
-  [[ "$(printf '%s\n' "$nova" "$v" | sort -V | tail -1)" == "$v" ]] && nova=$v
-done
-
-# O `! -d externals` cobre a morte entre os dois `ln -s`.
-if [[ -d "bin.$nova" && ( "$nova" != "$atual" || ! -d externals ) ]]; then
+if [[ -n "$nova" && -d "externals.$nova" && "$(versao_de "bin.$nova")" == "$nova" \
+      && "$(printf '%s\n' "$atual" "$nova" | sort -V | tail -1)" == "$nova" ]]; then
   rm -rf bin externals
   ln -s "bin.$nova" bin
   ln -s "externals.$nova" externals
   echo "[entrypoint] update concluído: ${atual:-sem bin/} → $nova"
 elif [[ -z "$atual" ]]; then
-  echo "[entrypoint] ERRO: bin/ ausente e nenhuma versão completa ao lado; recrie o contêiner." >&2
+  echo "[entrypoint] ERRO: bin/ ausente e nenhum update completo ao lado; recrie o contêiner." >&2
   exit 1
 fi
+
+# Marcador velho não pode avalizar uma cópia futura da mesma versão.
+rm -f "$marcador"
 ```
 
-Provado em 22/12/2026 na reprodução acima, nos dois modos, e numa cópia (`docker commit`) do
-contêiner morto de 22/10, em que `./bin/Runner.Listener --version` voltou a responder `2.338.0`.
-**Limites:** nenhum auto-update real rodou ainda com o script no lugar, e ele confere que
-`externals.<versão>/` existe, não que está completo. Aplique num runner só e, depois do próximo update, antes de repetir
-nos outros, confira `docker logs <runner> | grep 'update concluído'` e a `Current runner version`.
+**A pasta existir não prova que a cópia terminou.** A primeira versão deste script (cicd 2.40.5)
+aceitava qualquer `externals.<versão>/` presente, e um contêiner que caísse no meio da cópia
+promovia um runner incompleto. O `SelfUpdater.cs` copia `bin`, depois `externals`, e só então gera
+`<diretório de trabalho>/_update.sh` (lido em 22/12/2026 nas tags v2.319.1, v2.338.0 e v2.339.1):
+é esse arquivo que prova a cópia completa. O diretório de trabalho tem de ser o mesmo que o runner
+usa; com outro caminho o marcador nunca aparece e a troca nunca acontece.
+
+Provado em 22/12/2026 com agentes falsos: cópia sem marcador, runner mudo, `bin/` apagado, morte
+entre os dois `ln -s`, marcador de versão mais antiga e nenhuma versão disponível. A versão anterior
+do script também recuperou uma cópia (`docker commit`) do contêiner morto de 22/10.
+**Limite:** runners com o script já executaram deploys, mas nenhum auto-update real rodou ainda com
+ele no lugar. Aplique num runner só e, depois do próximo update, antes de repetir nos outros,
+confira `docker logs <runner> | grep 'update concluído'` e a `Current runner version`.
 </CRITICAL>
 
 > **Corolário — caveat à lição 45 (pin por digest)**: pinar a imagem do **runner** por digest é **contraproducente sem cadência de bump**. A lição 45 vale para `node`/`nginx`/`postgres` (imutabilidade desejável), mas o GitHub **força currency de versão** do runner — um digest congelado garante que, em 1–2 meses, a versão fica deprecada e cai no §8. Para o runner, escolha conscientemente: (a) `:latest` + auto-update ligado (sempre atual, menos reproduzível), OU (b) pin por digest + **cron/rotina mensal de `docker compose pull`**. Não pine sem o (b).
