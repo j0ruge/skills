@@ -4,6 +4,11 @@ Registro por sessão da skill; o changelog **versionado** é `plugins/ticket/CHA
 (a entrada 1.4.0 de 2026-09-03 resume o que está aqui). Cada entrada registra **o que
 mudou e por quê** — a lição que a motivou, não só o diff.
 
+## 2026-12-22 — projeto sem board e campos que a criação não oferece (1.15.5)
+
+- `references/campos.md` manda ler os campos da criação e os boards antes de perguntar por sprint,
+  pontos e `fixVersion`. Um projeto não tinha board nem oferecia esses campos.
+
 ## 2026-12-21 — descrição na releitura e uso do `md2adf.py` (1.15.4)
 
 - A releitura da issue nova pede `description`: o Jira aceita o campo nulo sem erro.

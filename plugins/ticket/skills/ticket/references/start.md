@@ -246,8 +246,10 @@
    - Nome/summary da issue
    - Descrição (pode ser breve — será formatada no template)
    - Tipo: Tarefa, História, Bug (default: Tarefa)
-   - **Story points** — perguntar sempre, não tratar como detalhe opcional que
-     some no meio do fluxo: "Quantos pontos? (1, 2, 3, 5, 8, 13)". Se o dev não
+   - Antes dos três campos seguintes, siga `campos.md` §Campos que a criação oferece:
+     não pergunte pelo que falta na lista, e avise o dev.
+   - **Story points** — perguntar sempre que a criação os oferecer, não tratar como
+     detalhe opcional que some no meio do fluxo: "Quantos pontos? (1, 2, 3, 5, 8, 13)". Se o dev não
      souber, ofereça uma estimativa sua com a justificativa (escopo/arquivos
      afetados) para ele confirmar ou corrigir — é mais fácil ajustar um número
      proposto do que produzir um do zero. Só siga sem score se ele disser que

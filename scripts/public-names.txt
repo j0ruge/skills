@@ -2,6 +2,7 @@
 5.0
 agent
 agents
+ahead
 analysis
 analytics
 ansible
@@ -38,6 +39,7 @@ http2
 intelligent
 intelligent-forms
 inverse
+issues
 j0ruge
 j0ruge/skills
 jev

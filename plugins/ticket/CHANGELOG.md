@@ -1,5 +1,22 @@
 # Changelog — ticket
 
+## [1.15.5] — 2026-12-22
+
+### Projeto sem board, cuja criação não oferece sprint, pontos nem fixVersion
+
+O bootstrap pedia o board ID, o B1 mandava perguntar os pontos sempre, e a falta de sprint só
+tinha como causa board errado, sprint não aberta ou kanban. Num projeto sem board nenhum, cuja
+criação não listava os três campos, isso leva a perguntar ao dev por valores que a criação não
+oferece e a procurar um board que não existe.
+
+`campos.md` §Campos que a criação oferece traz as duas leituras (`createmeta` do tipo e boards do
+projeto) e o que fazer com o campo ausente. O bootstrap, o B1 (`SKILL.md` e `start.md`) e §Quando não
+aparece sprint ativa apontam para ela. No B1 do `SKILL.md`, o texto das perguntas de pontos e de
+sprint ficou mais curto para caber no orçamento; por extenso, ele continua no B1 do `start.md`.
+`tests/test_campos_criacao.py` cobre as remissões, as duas leituras e o filtro.
+
+A auditoria repetiu o aviso A4 e o erro G2 do `argument-hint` no frontmatter, dívida preexistente.
+
 ## [1.15.4] — 2026-12-21
 
 ### A descrição na releitura da criação, e o uso do `md2adf.py`

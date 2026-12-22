@@ -4,7 +4,7 @@ description: "Jira ticket lifecycle, integrated with Git — create issues/sub-i
 argument-hint: "start (open) | split | close | status"
 compatibility: "Claude Code: o argument-hint acima é campo dele e só é lido no topo. Requer acli e credenciais Jira (JIRA_EMAIL, JIRA_API_TOKEN)."
 metadata:
-  version: 1.15.4
+  version: 1.15.5
 ---
 
 # Skill: Ticket — Gestão de Tickets Jira
@@ -63,9 +63,9 @@ BASE_BRANCH=develop   # opcional — base de branches/PR; se ausente, detectar (
 **Bootstrap se `.jira-project` não existir:** avisar o dev (projeto inexistente: `references/workflow.md
 §Projeto novo`) e perguntar **project key** (sugerir pelo nome do repo e pelas entries
 `project_jira_*` da auto-memory), **board ID** (`acli jira board list`, ou
-`mcp__atlassian__searchJiraIssuesUsingJql` com `project = $PROJECT`; vários → perguntar qual) e
-**branch prefix** (default = key). Criar o arquivo versionado no repo, com cabeçalho de origem
-(keys e board IDs não são secretos; `.gitignore` só com dado sensível), e seguir com o comando
+`mcp__atlassian__searchJiraIssuesUsingJql` com `project = $PROJECT`; vários → perguntar qual;
+nenhum → `campos.md §Campos que a criação oferece`) e **branch prefix** (default = key).
+Criar o arquivo versionado no repo, com cabeçalho de origem (keys e board IDs não são secretos; `.gitignore` só com dado sensível), e seguir com o comando
 pedido. Arquivo, e não env var nem auto-memory: é explícito e sobrevive a troca de máquina e à
 limpeza de memória. Repo compartilhado por vários projetos não ganha `.jira-project`:
 `references/start.md §Trabalho em dois repos`.
@@ -127,12 +127,12 @@ Analise o argumento passado pelo usuário e execute o comando correspondente:
 ### Sub-fluxo B: Nova issue
 
 1. **Perguntar ao dev:** summary, descrição (breve; vai para o template), tipo (Tarefa, História,
-   Bug; default Tarefa), **story points sempre** ("Quantos pontos? (1, 2, 3, 5, 8, 13)" — ofereça
-   sua estimativa se ele não souber; só siga sem score se ele recusar), **sprint** (sem resposta,
-   perguntar "Quer adicionar à sprint atual?") e **fixVersion** quando o projeto versiona releases
+   Bug; default Tarefa) e, conforme `campos.md §Campos que a criação oferece`,
+   **story points** (1, 2, 3, 5, 8, 13; ofereça sua estimativa; sem score só se ele recusar),
+   **sprint** (sem resposta, pergunte de novo) e **fixVersion** quando o projeto versiona releases
    (liste as existentes **pelo REST**, que JQL sem erro não prova que existem no projeto, e
    proponha a próxima). A próxima
-   **ainda não existe** no Jira → confirme com o dev (criar versão é decisão de projeto, como no
+   **ainda não existe** no Jira → confirme com o dev (decisão de projeto, como no
    close step 7) e crie por REST (`references/campos.md §fixVersion`, linha "Criar versão"); o
    `id` devolvido, não o nome, vai no `fixVersions` do POST da issue.
 2. **Descobrir a sprint ativa antes de criar** (mesmo comando e regra do A4; mais de uma → perguntar;

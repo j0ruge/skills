@@ -16,6 +16,7 @@
 
 - [Sprint e Story Points](#sprint-e-story-points)
   - [Descobrir os IDs dos campos](#descobrir-os-ids-dos-campos-não-confie-nos-números)
+  - [Campos que a criação oferece](#campos-que-a-criação-oferece)
   - [Descobrir a sprint ativa](#descobrir-a-sprint-ativa) · [Quando não aparece sprint ativa](#quando-não-aparece-sprint-ativa)
   - [Issue nova — `create --from-json`](#issue-nova--create---from-json-não-precisa-de-mcp)
   - [Issue existente — REST `PUT` ou MCP `editJiraIssue`](#issue-existente--rest-put-ou-mcp-editjiraissue)
@@ -54,6 +55,26 @@ formato: sprint é o array cujos objetos têm `boardId`/`state`; story points é
 número solto. O `acli` não tem comando para listar definições de campo
 (`acli jira field` só cria/atualiza/apaga).
 
+### Campos que a criação oferece
+
+Nem todo projeto tem board, e a criação pode não oferecer sprint, story points nem
+`fixVersion`. Leia as duas coisas antes de perguntar ao dev por esses valores (o `<ID>` do tipo
+vem de §Os dois ids que o `POST /issue` exige):
+
+```bash
+curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" "$J/issue/createmeta/$PROJECT/issuetypes/<ID>?maxResults=100" \
+  | python3 -c 'import json,sys;[print(f["fieldId"], f["name"]) for f in json.load(sys.stdin)["fields"]]'
+curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" "$JIRA_BASE_URL/rest/agile/1.0/board?projectKeyOrId=$PROJECT"
+```
+
+- **Campo ausente da lista:** não pergunte por ele, não o mande no `POST` e diga ao dev que a criação
+  nesse projeto não o oferece.
+- **`"total":0` nos boards:** não há `$BOARD` nem sprint a procurar. Não grave `BOARD` no `.jira-project`.
+
+Medido em 2026-12-22 num projeto com `total` 0, sem os três campos na lista: três cartões criados por
+`POST /issue` só com `project`, `issuetype`, `summary` e `description` voltaram na releitura com
+`description` como objeto.
+
 ### Descobrir a sprint ativa
 
 ```bash
@@ -82,6 +103,7 @@ acli jira board list-sprints --id $BOARD --state active --json \
 
 1. **`$BOARD` errado ou de outro projeto** — a causa mais frequente. Conferir:
    `acli jira board search --name "<projeto>"` e `acli jira board list-projects --id $BOARD`.
+   O projeto pode não ter board nenhum: §Campos que a criação oferece.
 2. **Descobrir pela issue, sem depender do board** — JQL resolve:
    `acli jira workitem search --jql "project = $PROJECT AND sprint in openSprints()" --fields "customfield_10020" --json`
    → o array de sprint das issues já traz `id` + `boardId` da sprint corrente.
