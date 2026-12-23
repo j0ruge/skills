@@ -4,7 +4,7 @@ description: "Create a GitHub Release with categorized English notes from git hi
 disable-model-invocation: true
 compatibility: "Claude Code and Cursor read disable-model-invocation only at the top: the skill runs only as /release:release (/release in Cursor), never from context, because it publishes a GitHub Release. Requires git and an authenticated gh CLI."
 metadata:
-  version: 2.0.3
+  version: 2.1.0
 ---
 
 ## User Input
@@ -90,13 +90,19 @@ git tag -l | sed -E 's/[0-9]+\.[0-9]+\.[0-9]+.*$//' | sort | uniq -c   # prefixe
 gh release list --limit 5   # what is published; the "Latest" column (gh 2.85 has no isLatest in --json)
 ```
 
-- **The new tag follows the repo's series, not a fixed `v`.** One prefix → `TAG_PREFIX` is it. Several
+- **The new tag follows the repo's series, not a fixed `v`.** One prefix → `TAG_PREFIX` is it, unless
+  it is another package's series: with only `api-v…` tagged, the first release of `web` opens `web-v`. Several
   (a monorepo with one series per package: `api-v0.2.0`, `web-v1.4.0`) → the one matching `--path`, or
   ask. No tags → `v`. A package series names the project too: `$PROJECT_NAME` comes from that
   package's manifest (e.g. `packages/<pkg>/package.json`), not the root's.
 - **`$TAG` already exists** → another tool (a release script that attaches the artifact) published
   this version. Never create a second tag for it: the notes cover the range ending at `$TAG`, and
   step 7 edits that release.
+- **`$TAG` does not exist, but the repo releases through its own script** (`git ls-files | grep -iE
+  'release|publish'`, the `CLAUDE.md`, the `README`; read it: it tags, or runs `gh release create`) →
+  that script creates the tag and attaches the artifact. A release created here would have no artifact
+  and would take the script's tag. Show the script's command, starting with its dry run if it has one,
+  and stop: the user runs it, then calls this skill again to write the notes.
 
 ```bash
 TAG="$TAG_PREFIX$NEW_VERSION"
@@ -279,7 +285,7 @@ Use **exactly** this format (adapt sections according to the collected data — 
 
 ### 7. Create or edit the Release
 
-**A new tag** — immediately after composing the release note, create the GitHub Release **without
+**A new tag**, in a repo with no release script of its own (step 2) — immediately after composing the release note, create the GitHub Release **without
 asking for confirmation**:
 
 ```bash

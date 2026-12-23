@@ -1,5 +1,18 @@
 # Changelog — release
 
+## [2.1.0] — 2026-12-22
+
+Lição de um monorepo que publica cada pacote por um script próprio, com o tarball anexado, na primeira release do
+segundo pacote. Os comandos do passo 2, rodados nele, mostraram dois erros:
+
+- **A série era a do outro pacote.** Só existia `<pacote-a>-v`, e "um prefixo → é ele" dava ao pacote novo a tag do
+  primeiro. Se a versão coincidisse, o passo 7 editaria a release errada. Agora o pacote sem tag abre a própria série.
+- **A release nasceria sem o artefato.** A 1.4.0 já trata a tag que o script publicou, mas não a que ele ainda vai
+  publicar: o passo 7 rodava `gh release create` e ocupava a tag do script. Agora a skill mostra o comando do script e
+  para; as notas vêm depois, na edição.
+
+Dívida que já existia e fica como está: A4/G2 (`disable-model-invocation` no topo, exigido pelo Claude Code e pelo Cursor).
+
 ## [2.0.3] — 2026-10-22
 
 A entrada textual da invocação é explícita quando o host não substitui `$ARGUMENTS`, inclusive no Codex. Preserva o bloco para os hosts que fazem a substituição e a checagem de entrada vazia.
