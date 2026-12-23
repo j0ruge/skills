@@ -4,6 +4,11 @@ Registro por sessão da skill; o changelog **versionado** é `plugins/ticket/CHA
 (a entrada 1.4.0 de 2026-09-03 resume o que está aqui). Cada entrada registra **o que
 mudou e por quê** — a lição que a motivou, não só o diff.
 
+## 2026-12-22 — descoberta de transições sem a consulta do MCP (1.15.6)
+
+- O fechamento usa a consulta REST quando faltar a ferramenta de descoberta,
+  mesmo se o conector puder aplicar a transição.
+
 ## 2026-12-22 — projeto sem board e campos que a criação não oferece (1.15.5)
 
 - `references/campos.md` manda ler os campos da criação e os boards antes de perguntar por sprint,

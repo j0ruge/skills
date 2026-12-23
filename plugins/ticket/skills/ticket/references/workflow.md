@@ -64,6 +64,9 @@ mcp__atlassian__getTransitionsForJiraIssue(cloudId, issueIdOrKey: "${PROJECT}-XX
 mcp__atlassian__transitionJiraIssue(cloudId, issueIdOrKey: "${PROJECT}-XXX", transition: { id: "31" })
 ```
 
+Sem a ferramenta de descoberta no MCP, use o REST por id conforme o passo de transição em
+`close.md`, mesmo que o conector ofereça a ferramenta que aplica a transição.
+
 Fallback com `acli` — **transiciona pelo NOME DO STATUS DE DESTINO** (o próprio
 help do `acli` descreve `--status` como "Status to transition the work item"),
 não pelo nome da transição:
@@ -75,8 +78,8 @@ acli jira workitem transition --key "${PROJECT}-XXX" --status "Concluído"
 
 ### Regras
 
-1. **Descubra antes de transicionar.** `getTransitionsForJiraIssue` (ou ler o erro
-   do `acli`) revela a sequência real. Transição inexistente/fora de ordem retorna
+1. **Descubra antes de transicionar.** Use a consulta acima para ler as transições
+   disponíveis. Uma transição indisponível retorna
    `"No allowed transitions found for given status"`.
 2. **Status/transições em PT-BR**, conforme configurado no projeto.
 3. **`acli --status` casa pelo NOME DO STATUS DE DESTINO, não da transição.**

@@ -238,7 +238,8 @@ conforme a integração (squash, merge commit de um ou mais PRs, rebase + ff) ·
      escolha pela categoria `done`, como no REST abaixo, e não pelo nome copiado
      de outro projeto. Medido em 30/10/2026 no DEF-175 e no DEF-176 (`204`, e a
      releitura deu `Concluido done`).
-   - **Sem MCP — REST por id** (preferido: `204` é sensor, o `acli` sai 0 em falha;
+   - **Sem a ferramenta de descoberta no MCP — REST por id**
+     (preferido: `204` é sensor, o `acli` sai 0 em falha;
      validado em 04/10/2026 no ABC-3):
 
      ```bash

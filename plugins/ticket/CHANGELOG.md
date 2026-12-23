@@ -1,5 +1,21 @@
 # Changelog — ticket
 
+## [1.15.6] — 2026-12-22
+
+No fechamento, o MCP oferecia a ferramenta de transição sem expor a consulta das
+transições disponíveis. A condição anterior escondia o fallback REST nesse caso.
+O passo de fechamento e a referência de workflow indicam a consulta REST quando
+faltar a ferramenta de descoberta, mesmo com o conector disponível. O fluxo REST
+continua selecionando o destino pela categoria `done`, aplicando a transição por
+id e relendo o status.
+
+O teste de regressão falha ao restaurar o texto anterior em qualquer uma das três
+instruções de transição. O filtro da consulta REST foi conferido com resultados
+simulados com destino `done` e com a lista vazia.
+
+A auditoria repetiu o aviso A4 e o erro G2 de `argument-hint`, dívida preexistente.
+Para reverter, reverta o commit desta versão.
+
 ## [1.15.5] — 2026-12-22
 
 ### Projeto sem board, cuja criação não oferece sprint, pontos nem fixVersion

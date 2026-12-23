@@ -4,7 +4,7 @@ description: "Jira ticket lifecycle, integrated with Git — create issues/sub-i
 argument-hint: "start (open) | split | close | status"
 compatibility: "Claude Code: o argument-hint acima é campo dele e só é lido no topo. Requer acli e credenciais Jira (JIRA_EMAIL, JIRA_API_TOKEN)."
 metadata:
-  version: 1.15.5
+  version: 1.15.6
 ---
 
 # Skill: Ticket — Gestão de Tickets Jira
@@ -223,7 +223,7 @@ por extenso, para ler antes do primeiro `close`: `references/close.md`.
 6. **Transicionar até o "done"** descobrindo as transições (`getTransitionsForJiraIssue`; aplicar pelo
    `id` da transição cujo `to.name` é o status final) — **REP:** `Em andamento → Aprovação → Finished`; **QUO:**
    `Em andamento → Concluído` direto (`acli --status "Concluído"`, que casa pelo status de destino,
-   ou MCP id `31`). Sem MCP: REST por id (close.md step 6).
+   ou MCP id `31`). Sem consulta MCP, REST por id (close.md §6).
 7. **Conferir o `fixVersion`** (`campos.md` §fixVersion) contra as tags Git (`close.md` passo 7).
    Coerente → siga. Vazio com versão existente → ofereça atribuí-la.
    Vazio e a versão **não existe** no Jira → **pare e pergunte** antes de criá-la.
