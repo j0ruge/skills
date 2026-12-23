@@ -1,5 +1,21 @@
 # Changelog — release
 
+## [2.1.1] — 2026-12-23
+
+Lição da primeira release de um pacote num monorepo com uma série de tags por pacote, pedida sem `--path`.
+
+- **O texto da release do pacote descrevia o repositório inteiro.** O passo 2 já tirava o nome do projeto do manifesto do pacote,
+  mas o `$PATH_FILTER` seguia vazio, e os passos 3 e 5 só filtram com ele. Medido em 2026-12-23 num clone:
+  `git rev-list --count --no-merges` deu 201 commits sem filtro e 23 com a pasta do pacote; `git diff --shortstat`,
+  396 arquivos contra 22. Agora a pasta do manifesto vira o `$PATH_FILTER`, e a contagem de commits do passo 2 também
+  o usa.
+- **Com filtro, a lista de PRs saía vazia.** `git log --merges -- <pasta>` devolveu 0 merges no mesmo clone, porque o
+  git simplifica a história e descarta o merge igual a um dos pais. Agora cada merge é comparado com o primeiro pai: 1
+  merge, o do pacote. `--full-history` não serve: numa fixture, listou também o PR de outro pacote aberto de uma base
+  velha. `--first-parent` perdeu o PR que entrou por uma branch de integração.
+
+Dívida que já existia e fica como está: A4/G2 (`disable-model-invocation` no topo, exigido pelo Claude Code e pelo Cursor).
+
 ## [2.1.0] — 2026-12-22
 
 Lição de um monorepo que publica cada pacote por um script próprio, com o tarball anexado, na primeira release do

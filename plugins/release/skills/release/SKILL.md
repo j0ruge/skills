@@ -4,7 +4,7 @@ description: "Create a GitHub Release with categorized English notes from git hi
 disable-model-invocation: true
 compatibility: "Claude Code and Cursor read disable-model-invocation only at the top: the skill runs only as /release:release (/release in Cursor), never from context, because it publishes a GitHub Release. Requires git and an authenticated gh CLI."
 metadata:
-  version: 2.1.0
+  version: 2.1.1
 ---
 
 ## User Input
@@ -46,7 +46,7 @@ Create or update a **GitHub Release** with detailed release notes in **English**
 
 Extraia da entrada desta invocação, definida acima:
 - `$NEW_VERSION` — the semantic version (if provided)
-- `$PATH_FILTER` — the `--path` value (if provided). Step 3 appends it as `-- <path>`; step 5 prefixes the manifest paths with it.
+- `$PATH_FILTER` — the `--path` value (if provided); without it, step 2 fills it for a package series. Step 3 appends it as `-- <path>`; step 5 prefixes the manifest paths with it.
 
 If `$NEW_VERSION` is not provided, ask the user before proceeding.
 
@@ -94,7 +94,10 @@ gh release list --limit 5   # what is published; the "Latest" column (gh 2.85 ha
   it is another package's series: with only `api-v…` tagged, the first release of `web` opens `web-v`. Several
   (a monorepo with one series per package: `api-v0.2.0`, `web-v1.4.0`) → the one matching `--path`, or
   ask. No tags → `v`. A package series names the project too: `$PROJECT_NAME` comes from that
-  package's manifest (e.g. `packages/<pkg>/package.json`), not the root's.
+  package's manifest (e.g. `packages/<pkg>/package.json`), not the root's. With no `--path`, that
+  manifest's folder becomes `$PATH_FILTER` (`packages/<pkg>`; none if the manifest is at the root):
+  otherwise the note would describe the commits, files and contributors of the whole repo. Keep the
+  manifest's name; do not rerun step 1, which would take the folder's.
 - **`$TAG` already exists** → another tool (a release script that attaches the artifact) published
   this version. Never create a second tag for it: the notes cover the range ending at `$TAG`, and
   step 7 edits that release.
@@ -110,7 +113,7 @@ git rev-parse -q --verify "refs/tags/$TAG" >/dev/null && END="$TAG" || END=HEAD
 LAST_TAG=$(git describe --tags --abbrev=0 --match "${TAG_PREFIX}[0-9]*" --exclude "$TAG" "$END" 2>/dev/null)
 if [ -n "$LAST_TAG" ]; then LOG_RANGE="$LAST_TAG..$END"; DIFF_FROM="$LAST_TAG"
 else LOG_RANGE="$END"; DIFF_FROM=$(git hash-object -t tree /dev/null); fi   # first release: whole history
-git rev-list --count --no-merges "$LOG_RANGE"
+git rev-list --count --no-merges "$LOG_RANGE" [-- $PATH_FILTER]
 ```
 
 Zero commits → nothing to release: say so and stop. When another tool already published the
@@ -119,7 +122,7 @@ range is the whole history. `--match` keeps `v[0-9]*` apart from `api-v…`.
 
 ### 3. Collect git data
 
-Execute **in parallel**. If `$PATH_FILTER` is set, append `-- $PATH_FILTER` to the git log and git diff commands below:
+Execute **in parallel**. If `$PATH_FILTER` is set, append `-- $PATH_FILTER` only to the commands below that show `[-- $PATH_FILTER]`:
 
 ```bash
 # Commits since the last release (excluding merges)
@@ -128,8 +131,11 @@ git log "$LOG_RANGE" --format="%h %s%n%b" --no-merges [-- $PATH_FILTER]
 # Changed file statistics
 git diff --stat "$DIFF_FROM" "$END" [-- $PATH_FILTER]
 
-# Merged PRs (merge commits)
-git log "$LOG_RANGE" --merges --oneline [-- $PATH_FILTER]
+# Merged PRs (merge commits). With a path, `git log --merges -- <path>` drops the merges that
+# brought the change (history simplification), so compare each merge with its first parent.
+git log "$LOG_RANGE" --merges --format="%h %s" | while read -r sha title; do
+  git diff --quiet "$sha^1" "$sha" [-- $PATH_FILTER] || echo "$sha $title"
+done
 
 # Contributors — resolve GitHub usernames through the commits API
 # Why this is complex: git author names often differ from GitHub usernames
@@ -182,7 +188,7 @@ reads everything after the first `--` as pathspecs and adds them up, so the seco
 whole directory instead of filtering the manifest.
 
 ```bash
-P=${PATH_FILTER:+${PATH_FILTER%/}/}   # "" without --path, "<dir>/" with it
+P=${PATH_FILTER:+${PATH_FILTER%/}/}   # "" without a filter, "<dir>/" with it
 
 # C#/.NET — PackageReference in .csproj files
 git diff "$DIFF_FROM" "$END" -- "${P}*.csproj" "${P}Directory.Build.props" "${P}Directory.Packages.props"
@@ -322,4 +328,4 @@ Display the full release note in the conversation along with the URL of the crea
 5. **Omit empty sections** — if there are no bug fixes, do not include the 🐛 section.
 6. **Consistent format** — follow the template above exactly, including emojis in headers.
 7. **Contributors must be verified GitHub usernames** — NEVER guess or fabricate usernames. NEVER use git author names as GitHub usernames (they are often different — e.g., git name `JorUge` vs GitHub `@j0ruge`). Resolve them with the commits API in step 3, which maps each commit's email to its GitHub account; a commit it does not resolve is left out rather than guessed. The same person may have multiple git author names but only ONE GitHub username. Never list the same person twice. Exclude bot accounts (e.g., `noreply@anthropic.com`).
-8. **Path filter** — when `--path` is used, only include commits and file changes that touch that directory. The release title should reflect the component name, not the whole repo.
+8. **Path filter** — when `$PATH_FILTER` is set (by `--path` or by a package series), only include commits and file changes that touch that directory. The release title should reflect the component name, not the whole repo.
