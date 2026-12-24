@@ -75,6 +75,19 @@ $zb = & "$here\zipverify.ps1" -Zips "$WorkDir\zip\bad.zip"
 Check 'zipverify good zip is IDENTICAL' ($zg -like 'IDENTICAL*') $zg
 Check 'zipverify sabotaged zip is NOT-IDENTICAL' ($zb -like 'NOT-IDENTICAL*') $zb
 
+# A sibling of the ZIP must never supply a missing file in the target.
+New-Item -ItemType Directory "$WorkDir\zip\empty" | Out-Null
+$missing = & "$here\zipverify.ps1" -Zips "$WorkDir\zip\good.zip" -Folder "$WorkDir\zip\empty"
+Check 'zipverify stays inside the target' ($missing -like 'NOT-IDENTICAL*missing=1*') $missing
+Compress-Archive -Path "$WorkDir\zip\good" -DestinationPath "$WorkDir\zip\wrapped.zip"
+$wrapped = & "$here\zipverify.ps1" -Zips "$WorkDir\zip\wrapped.zip" -Folder "$WorkDir\zip\good"
+Check 'zipverify accepts a common wrapper' ($wrapped -like 'IDENTICAL*') $wrapped
+New-Item -ItemType Directory "$WorkDir\zip\good\drafts" | Out-Null
+Set-Content "$WorkDir\zip\good\drafts\extra.txt" 'only here'
+(Get-Item "$WorkDir\zip\good\drafts\extra.txt").Attributes = 'Hidden'
+$extra = & "$here\zipverify.ps1" -Zips "$WorkDir\zip\good.zip"
+Check 'zipverify rejects an extra hidden file' ($extra -like 'NOT-IDENTICAL*extra=1*') $extra
+
 # room-check
 & "$here\room-check.ps1" -Bytes 1 -Destination $WorkDir | Out-Null; $okSmall = ($LASTEXITCODE -eq 0)
 & "$here\room-check.ps1" -Bytes ([long]1e15) -Destination $WorkDir | Out-Null; $okBig = ($LASTEXITCODE -eq 1)

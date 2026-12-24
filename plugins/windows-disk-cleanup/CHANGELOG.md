@@ -1,5 +1,9 @@
 # Changelog — `windows-disk-cleanup`
 
+## [0.3.3] — 2026-12-24
+
+A comparação de ZIP agora detecta arquivos extras e ocultos e confere os bytes descompactados sem gravá-los. Uma cópia ao lado do ZIP já não esconde arquivos ausentes na pasta comparada.
+
 ## [0.3.2] — 2026-12-24
 
 - Corrige a conversão de bytes para Int32 que deixava o relatório sem cobertura em volumes grandes.

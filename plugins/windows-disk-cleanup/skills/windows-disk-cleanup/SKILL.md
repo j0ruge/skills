@@ -2,7 +2,7 @@
 name: windows-disk-cleanup
 description: "Frees Windows disk space without losing data: inventories drives, proves duplicates by hash (hardlinks discounted), deletes only in user-authorized rounds — manifest and reversible step first, re-measure after. Knows dev caches, Drive cache, old profiles, WSL/Docker disks. Triggers — disk full, free up space, C: full, clean disk, what can I delete."
 metadata:
-  version: 0.3.2
+  version: 0.3.3
 ---
 
 # Windows disk cleanup — measure, prove, delete in rounds, keep it from refilling
@@ -43,7 +43,7 @@ target is ≥ 15% free per drive — and write it down: success is measured agai
   (`scripts/room-check.ps1`). Then `scripts/summarize.ps1`.
 - Report **coverage** (seen / used) next to every total. Without admin, a few % is unreadable — say so, do not guess.
 - `scripts/dups.ps1` for cross-drive duplicates proven by content; it reports apparent vs real waste (hardlinks).
-  `scripts/zipverify.ps1` proves a zip and its extracted folder equal by CRC32.
+  `scripts/zipverify.ps1` compares the complete file lists and streamed contents in both directions. Preserve extra files, links and unreadable data. Check metadata separately if it matters.
 - Things the scan cannot see: Recycle Bins (`scripts/recyclebin-list.ps1`), WSL/Docker disks measured from inside
   (read `references/wsl-docker.md` when a `.vhdx` is among the biggest files), sync-client caches
   (`scripts/drivefs-status.py`), installed programs (`Uninstall` registry keys with `EstimatedSize`), Steam
@@ -108,7 +108,7 @@ Prefer a mechanism over a reminder:
 | "Nothing references this folder" from a probe that may be blind | `scripts/refs-scan.ps1`: CLEAR only counts when its control path finds hits |
 | Clearing Google Drive's cache without a cap | cap → restart → confirm in log → clear only if still above cap |
 | Copying a big file (DB, archive) onto the drive being cleaned | query in place; `scripts/room-check.ps1` before any big write |
-| Name + size as proof that two things are equal | full hash; zip vs folder by CRC32 (`scripts/zipverify.ps1`) |
+| Name + size as proof that two things are equal | full hash; zip vs folder by file set, streamed bytes and CRC32 (`scripts/zipverify.ps1`) |
 | Deleting from a fresh glob or a remembered path | delete from the saved manifest; re-verify each item first |
 | Trusting memory/notes about where things are | look on disk; notes go stale (repos reappear, dumps vanish) |
 | Treating an `E` log line after a change as caused by it | compare with older logs first |

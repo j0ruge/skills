@@ -363,24 +363,24 @@
     },
     {
       "plugin": "windows-disk-cleanup",
-      "version": "0.3.2",
+      "version": "0.3.3",
       "client": "codex-cli 0.180.0",
       "platform": "Windows x64",
       "skills": [
         "windows-disk-cleanup:windows-disk-cleanup"
       ],
       "paths": [
-        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.3.2/skills/windows-disk-cleanup/SKILL.md",
-        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.3.2/skills/windows-disk-cleanup/assets/trigger-evals.json",
-        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.3.2/skills/windows-disk-cleanup/references/measurement.md",
-        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.3.2/skills/windows-disk-cleanup/references/safe-deletion.md",
-        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.3.2/skills/windows-disk-cleanup/references/wsl-docker.md"
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.3.3/skills/windows-disk-cleanup/SKILL.md",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.3.3/skills/windows-disk-cleanup/assets/trigger-evals.json",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.3.3/skills/windows-disk-cleanup/references/measurement.md",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.3.3/skills/windows-disk-cleanup/references/safe-deletion.md",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.3.3/skills/windows-disk-cleanup/references/wsl-docker.md"
       ],
-      "conclusion": "Em CODEX_HOME isolado, o marketplace local instalou o plugin 0.3.2 e skills/list do app-server retornou a skill qualificada, habilitada, no cache. Os cinco arquivos conferidos por SHA-256 são idênticos à fonte. O teste de instalação não executou a limpeza.",
+      "conclusion": "Em CODEX_HOME isolado, o Codex instalou a versão 0.3.3 e retornou as skills habilitadas. SHA-256 dos arquivos instalados conferido contra o repositório.",
       "read_commands": [
         "codex plugin list --marketplace chewiesoft-marketplace --json",
         "codex app-server (JSON-RPC skills/list)",
-        "Get-FileHash -Algorithm SHA256 (arquivos do cache e da fonte)"
+        "Get-FileHash -Algorithm SHA256 (cache e fonte)"
       ]
     },
     {
