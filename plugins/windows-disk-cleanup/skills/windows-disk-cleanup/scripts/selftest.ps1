@@ -31,6 +31,17 @@ function Check([string]$name, [bool]$ok, [string]$detail) {
 }
 New-Item -ItemType Directory -Force -Path "$WorkDir\tree\sub", "$WorkDir\out", "$WorkDir\zip" | Out-Null
 
+# Load the real formatter in a child scope. No large files or real drive scan required.
+$usage = & {
+    $null = . "$here\scan.ps1" -Root "$WorkDir\tree" -OutDir "$WorkDir\out" -Tag Usage
+    Format-WdcVolumeUsage -SeenBytes 192GB -UsedBytes 256GB
+    Format-WdcVolumeUsage -SeenBytes 5GB -UsedBytes 4GB
+    Format-WdcVolumeUsage -SeenBytes 0 -UsedBytes 0
+}
+Check 'scan handles 64-bit volume usage' ($usage[0] -eq (' usedGB={0:F2} coverage={1:P1}' -f 256, 0.75)) $usage[0]
+Check 'scan preserves coverage above 100%' ($usage[1].EndsWith(('coverage={0:P1}' -f 1.25))) $usage[1]
+Check 'scan avoids division by zero' ($usage[2].EndsWith('coverage=n/a')) $usage[2]
+
 # scan: hidden file must be counted
 Set-Content "$WorkDir\tree\visible.txt" 'abc' -NoNewline
 Set-Content "$WorkDir\tree\sub\hidden.txt" 'defg' -NoNewline

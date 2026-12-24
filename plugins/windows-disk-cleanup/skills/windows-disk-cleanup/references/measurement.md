@@ -50,6 +50,10 @@ In one Ubuntu run (2026-11), `uv cache prune` reported 9.9 GiB removed, the gues
 Windows volume was effectively unchanged. Shared allocation may explain a discrepancy, but do not claim a
 cause from the byte counts alone.
 
+Coverage compares logical bytes seen with physical bytes used. Hardlinks and sparse files can push
+it over 100%. Keep the measured ratio and explain the limitation. Zero used bytes gives no ratio.
+If a drive summary lacks coverage, check volume access and scanner errors before trusting its exit code.
+
 ## Duplicates
 
 `scripts/dups.ps1 -InDir <dir> -MinBytes 50MB` reads the scanner's `*_dupcand.tsv` (all drives at once, so

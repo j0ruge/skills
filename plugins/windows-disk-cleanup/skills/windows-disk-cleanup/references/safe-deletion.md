@@ -20,6 +20,18 @@ Read this before deleting anything, even once the user has authorized it.
    with the round's expected gain. Explain any gap.
 6. **Record**: round, gain measured vs estimated, surprises — in the plan's Act section.
 
+## Manual completion
+
+If deletion stops after staging, record the original and staged paths, retained items and free bytes
+on the affected volume. Moving files within the volume can leave the space occupied. When the user
+reports removing them, check each manifest entry at both paths, verify the kept items and remeasure.
+If a path remains, report it and check for new data before any further action. A missing folder alone
+does not prove space was reclaimed. Check the Recycle Bin without emptying it.
+
+For a later quarantine purge, report the additional change since staging and the total since the
+original baseline. Never add the additional change to that total. Mark restoration instructions
+that depend on the missing quarantine as unavailable. Branches can restore tracked files only.
+
 ## Moving data to another volume
 
 Treat the new volume as the kept copy. Copy first without `/MOVE`, compare relative paths and lengths, and verify

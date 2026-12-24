@@ -23,6 +23,12 @@ param(
     [long]$DupMin = 5MB,
     [long]$DirMin = -1
 )
+# Keep byte counts in Int64. Max(1, $used) selects the Int32 overload in PowerShell.
+function Format-WdcVolumeUsage([long]$SeenBytes, [long]$UsedBytes) {
+    $coverage = if ($UsedBytes -gt 0) { '{0:P1}' -f ($SeenBytes / [double]$UsedBytes) } else { 'n/a' }
+    ' usedGB={0:F2} coverage={1}' -f ($UsedBytes / 1GB), $coverage
+}
+
 $src = @'
 using System;
 using System.IO;
@@ -106,9 +112,7 @@ if (-not $isDriveRoot) { $line += " coverage=n/a (folder, not a drive root)" }
 if ($isDriveRoot) {
     $v = Get-Volume -DriveLetter $Root.Substring(0,1) -ErrorAction SilentlyContinue
     if ($v) {
-        $used = $v.Size - $v.SizeRemaining
-        # Coverage < 100% = areas you cannot read (VSS, WindowsApps, other users) or hardlink effects; report it, never guess it.
-        $line += " usedGB={0:F2} coverage={1:P0}" -f ($used / 1GB), ([double]$r[1] / [math]::Max(1, $used))
+        $line += Format-WdcVolumeUsage -SeenBytes $r[1] -UsedBytes ($v.Size - $v.SizeRemaining)
     }
 }
 Set-Content -Path (Join-Path $OutDir "$($Tag)_summary.txt") -Value $line -Encoding utf8

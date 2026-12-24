@@ -1,5 +1,13 @@
 # Changelog — `windows-disk-cleanup`
 
+## [0.3.2] — 2026-12-24
+
+- Corrige a conversão de bytes para Int32 que deixava o relatório sem cobertura em volumes grandes.
+  O autoteste cobre volumes acima de 2 GiB, contagem lógica maior que o uso físico e uso zero.
+- Separa o espaço das worktrees do que permanece em quarentena. Protege arquivos ignorados,
+  branches e registros de outro sistema ao trabalhar entre Windows e WSL.
+- Após limpeza manual, confere o manifesto e registra o ganho adicional sem contar a mesma rodada duas vezes.
+
 ## [0.3.1] — 2026-11-30
 
 - **WSL:** a diferença entre tamanho do VHDX e uso do guest não prevê o ganho da compactação. Medir o VHDX e

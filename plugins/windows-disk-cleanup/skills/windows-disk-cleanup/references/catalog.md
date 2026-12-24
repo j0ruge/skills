@@ -87,10 +87,35 @@ Media, games, courses, ROM collections, project archives. Give evidence, never a
 | Unity editors (`Program Files\Unity\Hub\Editor\<ver>`) | Unity Hub › Installs; projects registered |
 | Several Python installs with heavy packages | which one is default (`py -0p`, `where python`); which projects use the others |
 | SDKs (Windows SDK, Android SDK/NDK, .NET packs) | the user's current dev targets; remove through their installers. Windows SDKs install side by side, one Uninstall entry per version (10.0.22621 and 10.0.26100, ~2.4 GB each, 2026-11); `Windows Kits\10\Include` lists the versions on disk — keep the one the projects target |
-| Git worktrees and agent scratch folders (e.g. `~/.wt`, often inside WSL) | per worktree: `git status --porcelain` empty and `git merge-base --is-ancestor HEAD origin/main` true; then `git worktree remove <path>` without `--force` (it refuses a dirty tree), branches stay. A squash-merged branch shows as not merged and stays — the safe side. Loose drafts and logs next to them are the user's call by age; keep `handoff-*` notes. 2026-11: an 11 GB `~/.wt` held 13 worktrees of 3.4 GB, the rest was loose scratch, one folder 3.6 GB. Inside WSL the gain reaches C: only after compaction (`wsl-docker.md`) |
+| Git worktrees and agent scratch folders | Follow the Git worktrees checklist below. Loose drafts, logs and handoffs need a separate decision. |
 | App VM disks (Claude Desktop `%APPDATA%\Claude\vm_bundles`, 8.1 GB in 2026-11) | whether the user uses the desktop features that run the VM — a Claude Code-only user does not; quit the app first |
 | TeX Live, game launchers, trial software | usage; uninstall properly |
 | Repos duplicated between Windows and WSL | which copy is live (`git log -1`, dates); never assume from memory |
+
+### Git worktrees
+
+1. Inventory each repository with `git worktree list --porcelain` on the system that owns the paths.
+   Confirm a Linux path in its distro and a drive-letter path in Windows. If either side is unavailable,
+   keep the registration. A foreign path marked `prunable` can still be live. Avoid blanket pruning.
+   Classify loose folders separately, even under `~/.wt`. Keep handoffs and ask about drafts and logs.
+2. Check the default branch against the remote. A clean status and an ancestor check alone miss ignored
+   files. Use `git status --porcelain --untracked-files=all --ignored` in each candidate and check
+   active sessions, locks and pending operations. Preserve local changes and unproved merges.
+   With the optional `git-housekeeping` skill, use its per-repo analysis and review the merge evidence,
+   including equivalent patches. Without it, keep uncertain cases such as squash merges. Require
+   `git merge-base --is-ancestor HEAD <verified-default>` to succeed for a manual candidate.
+3. Separate regenerable outputs, verified copies and everything else. List the last group by path,
+   count and size without displaying contents. Estimate immediate gain as folder bytes less bytes
+   retained on the same volume. Report logical bytes separately from measured free space.
+4. Get approval for exact worktree paths. Save branch names and commit IDs before removal. With
+   `git-housekeeping`, use its local dry run with one `--only` per approved absolute worktree path,
+   then repeat the same selection without `--dry-run`. Respect refusals. For manual removal, quarantine
+   unique ignored files first, verify them and recheck the tree before `git worktree remove <path>`.
+   Never force removal. Preserve branches, remote refs and unrelated registrations.
+5. Compare the worktree list and branch IDs afterwards. Verify relative paths and SHA-256 of files
+   moved to quarantine against the pre-move manifest. Record the restore paths and measure free space.
+   Purging quarantine is a separate decision. For a manual purge follow the manual completion checklist
+   in `safe-deletion.md`. For Linux files measure guest and host separately per `wsl-docker.md`.
 
 ## 7. System files (admin)
 

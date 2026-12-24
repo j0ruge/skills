@@ -2,7 +2,7 @@
 name: windows-disk-cleanup
 description: "Frees Windows disk space without losing data: inventories drives, proves duplicates by hash (hardlinks discounted), deletes only in user-authorized rounds — manifest and reversible step first, re-measure after. Knows dev caches, Drive cache, old profiles, WSL/Docker disks. Triggers — disk full, free up space, C: full, clean disk, what can I delete."
 metadata:
-  version: 0.3.1
+  version: 0.3.2
 ---
 
 # Windows disk cleanup — measure, prove, delete in rounds, keep it from refilling
@@ -99,6 +99,8 @@ Prefer a mechanism over a reminder:
 
 | Trap | Instead |
 |---|---|
+| Counting the full size of a worktree as free space | Before proposing removal, read `references/catalog.md` § Git worktrees. Subtract files kept in quarantine and check paths on the OS that owns them. |
+| A manual deletion after staging | Read `references/safe-deletion.md` § Manual completion before reporting a gain. Check both paths and the retained copies. |
 | Totals from tools that skip hidden/system files | `scripts/scan.ps1` (counts them, skips only reparse points) and report coverage |
 | Moving data between volumes with reparse points | copy first, verify file hashes and link metadata separately, then handle originals (`references/safe-deletion.md` § Moving data to another volume) |
 | Counting hardlinks as duplicates | `scripts/dups.ps1` real waste by physical file ID |
