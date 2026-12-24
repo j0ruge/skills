@@ -132,6 +132,11 @@ def apply_local(facts: hk.Facts, items: list, run: Run, plan_path: str = "") -> 
     gone = set()
     quarentena = Quarentena(plan_path)
     for i in (x for x in items if x.kind == "worktree" and x.action == "remove"):
+        if os.name == "nt":
+            visible = hk.proc_cwds()
+            if visible is None or any(hk._inside(cwd, i.name) for cwd, _ in visible.values()):
+                run.refuse(label(i, remote), "processo ativo na pasta ou verificação indisponível")
+                continue
         movidos, erro = quarentena.mover(i, run)
         if erro:
             run.refuse(label(i, remote), erro)

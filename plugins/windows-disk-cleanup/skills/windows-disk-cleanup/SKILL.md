@@ -2,7 +2,7 @@
 name: windows-disk-cleanup
 description: "Frees Windows disk space without losing data: inventories drives, proves duplicates by hash (hardlinks discounted), deletes only in user-authorized rounds — manifest and reversible step first, re-measure after. Knows dev caches, Drive cache, old profiles, WSL/Docker disks. Triggers — disk full, free up space, C: full, clean disk, what can I delete."
 metadata:
-  version: 0.3.3
+  version: 0.4.0
 ---
 
 # Windows disk cleanup — measure, prove, delete in rounds, keep it from refilling
@@ -93,7 +93,10 @@ Prefer a mechanism over a reminder:
 - model caches off the system drive (`HF_HOME`, `OLLAMA_MODELS`). Do not move uv's cache away from its venvs' drive:
   across volumes it copies instead of hardlinking;
 - Visual Studio's automatic background download off, if `%TEMP%` keeps filling with installer copies;
-- re-run `scan.ps1` in a month and compare with the saved baseline.
+- Run `scripts/scan.ps1 -Root C:\ -OutDir D:\inv -History` now and again with the same
+  filters. The second run writes a dated changes CSV. For existing inventories use
+  `scripts/compare-scans.ps1 -Before old_dirs.csv -After new_dirs.csv -Depth 1`.
+  Interpret missing rows as unknown. See `references/measurement.md` for coverage.
 
 ## Gotchas — the traps that cost the most
 

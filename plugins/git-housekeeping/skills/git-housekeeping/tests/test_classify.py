@@ -420,6 +420,36 @@ class DestacadoForaDaMainTest(unittest.TestCase):
 class ProcessosTest(unittest.TestCase):
     """O cwd de cada processo vem do /proc; sem ele, a varredura diz que não conferiu."""
 
+    @unittest.skipUnless(os.name == "nt", "Windows")
+    def test_windows_cwd_real(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            child = Path(tmp) / "projeto" / "filho"
+            child.mkdir(parents=True)
+            with subprocess.Popen([sys.executable, "-c", "import sys; sys.stdin.read()"],
+                                  cwd=child, stdin=subprocess.PIPE) as proc:
+                try:
+                    visible = hk.proc_cwds()
+                    self.assertIsNotNone(visible)
+                    self.assertNotIn(os.getpid(), visible)
+                    cwd, name = visible[proc.pid]
+                    self.assertTrue(hk._inside(cwd, child.parent))
+                    self.assertFalse(hk._inside(cwd, Path(tmp) / "projeto-2"))
+                    facts = mock.Mock(current_path=tmp, cwd=tmp, procs=visible)
+                    wt = hk.Worktree(str(child.parent), "sha", "demo")
+                    item = hk._classify_worktree(facts, wt, {})
+                    self.assertEqual(item.decision, "keep")
+                    self.assertIn(str(proc.pid), item.reason)
+                    facts.procs = None
+                    self.assertEqual(hk._classify_worktree(facts, wt, {}).decision, "keep")
+                    other = hk.Worktree("/home/demo/wt", "sha", "demo", prunable=True)
+                    self.assertEqual(hk._classify_worktree(facts, other, {}).decision, "keep")
+                finally:
+                    proc.stdin.close()
+
+    def test_sem_psutil(self):
+        with mock.patch.dict(sys.modules, {"psutil": None}):
+            self.assertIsNone(hk._windows_cwds())
+
     def test_sem_proc_devolve_none(self):
         self.assertIsNone(hk.proc_cwds("/nao/existe"))
 

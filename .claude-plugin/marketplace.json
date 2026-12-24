@@ -475,7 +475,7 @@
     {
       "name": "retrofit-skill",
       "source": "./plugins/retrofit-skill",
-      "version": "0.12.0",
+      "version": "0.13.0",
       "description": "Apply non-obvious session lessons to a target skill in two modes — full (marketplace skill: bumps version, updates CHANGELOG/marketplace.json/README, commits and pushes) or lean (local skill in another repo: edits files + CHANGELOG and commits there, no bump or marketplace changes). Triggers — retrofit, skill-maintenance, session-lessons, lean-retrofit, local-skill.",
       "category": "development",
       "keywords": [
@@ -494,7 +494,8 @@
       ],
       "platforms": [
         "claude-code",
-        "cursor"
+        "cursor",
+        "codex"
       ]
     },
     {
@@ -1053,7 +1054,7 @@
     {
       "name": "retrofit-watch",
       "source": "./plugins/retrofit-watch",
-      "version": "0.6.1",
+      "version": "0.7.0",
       "description": "Stop hook that notices when one of our skills (j0ruge/skills marketplace or a git-tracked project skill) or one of our kits (sdd) did real work in the session and asks Claude for an evidence-backed retro: /retrofit-skill for a skill, a TODO.md finding for a kit. Headless sessions (sdd run phases) are queued outside the repo for a later retro. Triggers — skill retro, retrofit-watch, session lessons, skill pitfalls, sdd kit lessons, pending retros.",
       "category": "development",
       "keywords": [
@@ -1070,13 +1071,14 @@
         "sdd"
       ],
       "platforms": [
-        "claude-code"
+        "claude-code",
+        "codex"
       ]
     },
     {
       "name": "windows-disk-cleanup",
       "source": "./plugins/windows-disk-cleanup",
-      "version": "0.3.3",
+      "version": "0.4.0",
       "description": "Frees Windows disk space without losing data: inventories drives, proves duplicates by hash (hardlinks discounted), deletes only in user-authorized rounds — manifest and reversible step first, re-measure after. Knows dev caches, Drive cache, old profiles, WSL/Docker disks. Triggers — disk full, free up space, C: full, clean disk, what can I delete.",
       "category": "development",
       "keywords": [
@@ -1116,7 +1118,7 @@
     {
       "name": "git-housekeeping",
       "source": "./plugins/git-housekeeping",
-      "version": "0.12.2",
+      "version": "0.13.0",
       "description": "Safely deletes merged git branches (local and remote) and their worktrees, and clears session scratch folders (old handoffs, temp dirs). A read-only scan proves each merge and each folder's other copy; only the approved plan runs, with sha leases, a quarantine and confirmations. Triggers — merged branches, branch cleanup, stale worktrees, git housekeeping, prune branches, old handoffs, scratch folders.",
       "category": "development",
       "keywords": [

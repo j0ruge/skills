@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.13.0] — 2026-12-24
+
+- Distribui o fluxo manual como skill pelo catálogo Codex e identifica o clone editável.
+
 ## [0.12.0] — 2026-11-28
 
 - No lote autônomo de uma skill local listada, edita apenas a pasta indicada e seu

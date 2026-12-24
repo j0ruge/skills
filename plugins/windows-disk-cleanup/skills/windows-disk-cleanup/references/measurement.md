@@ -98,3 +98,12 @@ $b | ForEach-Object { $o = $ia[$_.ProcessId]; if ($o) { [pscustomobject]@{ Name=
 
 A log line at level E right after a change is not proof that the change caused it: compare with the same line's
 history in older log files before blaming the change.
+
+## Directory history
+
+Keep the output outside the measured tree. With `-History`, scan stores dated
+directory CSVs by root, tag, depth and directory threshold under `history/`.
+Compare matching filters and inspect coverage first. A row present on only
+one side may have crossed the threshold or become inaccessible. Its delta
+is unknown. Depth counts backslashes in the full Windows path. Compare a single depth to avoid adding a child to its parent.
+Growth is a reason to investigate, never permission to delete.

@@ -1,7 +1,7 @@
 ---
-description: Apply non-obvious session lessons to a target skill in two modes — full (marketplace skill: bumps version, updates CHANGELOG/marketplace.json/README, commits and pushes) or lean (local skill in another repo: edits files + CHANGELOG and commits there, no bump or marketplace changes). Triggers — retrofit, skill-maintenance, session-lessons, lean-retrofit, local-skill.
+description: "Apply non-obvious session lessons to a target skill in two modes — full (marketplace skill: bumps version, updates CHANGELOG/marketplace.json/README, commits and pushes) or lean (local skill in another repo: edits files + CHANGELOG and commits there, no bump or marketplace changes). Triggers — retrofit, skill-maintenance, session-lessons, lean-retrofit, local-skill."
 metadata:
-  version: 0.12.0
+  version: 0.13.0
 ---
 
 A régua deste retrofit é a família `skill-quality-audit`: um baseline antes de
@@ -11,6 +11,14 @@ quando a lição muda a `description`.
 
 Analise as lições aprendidas nesta sessão e aplique as relevantes à skill
 `$ARGUMENTS`.
+
+No Codex, use `$ALVO` para o nome informado na invocação, validado contra
+o plugin ou diretório da skill. Separe as opções antes de montar caminhos.
+Localize o clone de trabalho do marketplace pelo Git, confirme o remoto e
+edite somente o clone. A raiz do pacote instalado fica dois níveis acima do
+diretório que contém este SKILL.md, com scripts e referências. Prefira o
+auditor irmão no clone. Se faltar o clone no modo completo, peça o caminho.
+Use o fluxo manual no Codex, sem acionar o executor do Claude.
 
 O argumento é **o nome da skill, e só ele**. Ele entra em cada caminho, na busca do bloco no
 `marketplace.json` e no escopo do commit. Se ele trouxer mais que um nome (as lições, uma frase),
@@ -119,9 +127,9 @@ do plugin `retrofit-skill` (`$RS`). Procure os dois nesta ordem:
 SQA=<REPO>/plugins/skill-quality-audit/skills/skill-quality-audit/scripts/audit_skill_quality.py
 RS=<REPO>/plugins/retrofit-skill
 # qualquer modo: plugin instalado, skill local ou harness Hermes (o cache guarda uma pasta por versão)
-[ -f "$SQA" ] || SQA=$(find ~/.claude/plugins/cache ~/.claude/skills "${HERMES_HOME:-$HOME/.hermes}/skills" \
+[ -f "$SQA" ] || SQA=$(find "${CODEX_HOME:-$HOME/.codex}/plugins/cache/chewiesoft-marketplace" ~/.claude/plugins/cache ~/.claude/skills "${HERMES_HOME:-$HOME/.hermes}/skills" \
   -path '*skill-quality-audit/scripts/audit_skill_quality.py' 2>/dev/null | sort -V | tail -1)
-[ -f "$RS/scripts/audit_gate.py" ] || RS=$(dirname "$(dirname "$(find ~/.claude/plugins/cache \
+[ -f "$RS/scripts/audit_gate.py" ] || RS=$(dirname "$(dirname "$(find "${CODEX_HOME:-$HOME/.codex}/plugins/cache/chewiesoft-marketplace" ~/.claude/plugins/cache \
   -path '*retrofit-skill/*scripts/audit_gate.py' 2>/dev/null | sort -V | tail -1)")")
 [ -f "$RS/scripts/audit_gate.py" ] || RS=AUSENTE
 echo "SQA=${SQA:-AUSENTE} RS=$RS"

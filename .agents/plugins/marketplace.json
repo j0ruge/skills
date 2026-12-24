@@ -221,6 +221,30 @@
       "category": "development"
     },
     {
+      "name": "retrofit-skill",
+      "source": {
+        "source": "local",
+        "path": "./plugins/retrofit-skill"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "development"
+    },
+    {
+      "name": "retrofit-watch",
+      "source": {
+        "source": "local",
+        "path": "./plugins/retrofit-watch"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "development"
+    },
+    {
       "name": "skill-quality-audit",
       "source": {
         "source": "local",

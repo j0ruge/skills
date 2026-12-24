@@ -34,6 +34,19 @@ class AdapterTests(unittest.TestCase):
         return subprocess.run([sys.executable, str(SCRIPT), '--root', str(self.root), *args],
                               capture_output=True, text=True)
 
+    def test_hook_without_command(self):
+        (self.plugin / 'hooks').mkdir(exist_ok=True)
+        path = self.plugin / 'hooks/codex.json'
+        self.write_json(self.config, dict(commands=[], hooks='./hooks/codex.json'))
+        self.write_json(path, dict(hooks={}))
+        self.assertNotEqual(self.adapter('--write').returncode, 0)
+        self.write_json(path, dict(hooks={'Stop': [{'hooks': [{'type': 'command', 'command': 'echo ok'}]}]}))
+        result = self.adapter('--write')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        manifest = json.loads((self.plugin / '.codex-plugin/plugin.json').read_text())
+        self.assertEqual(manifest['hooks'], './hooks/codex.json')
+        self.assertNotIn('./codex-skills', manifest['skills'])
+
     def test_generates_arguments_template_policy_and_no_legacy_duplicate(self):
         result = self.adapter('--write')
         self.assertEqual(result.returncode, 0, result.stderr)

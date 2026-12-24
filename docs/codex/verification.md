@@ -457,7 +457,7 @@ altera somente evidências da raiz, preservando os pacotes.
 O watcher observado no CLI usa a adaptação Codex local; a tabela descrevia apenas
 o pacote Claude da loja. Configuração do hook, destino do symlink e proveniência
 foram conferidos. README, matriz e handoff agora usam `partial`; a distinção e as
-fontes estão em [compatibility.md](compatibility.md#retrofit-watch-local-no-codex).
+fontes estão em [compatibility.md](compatibility.md#retrofit-watch-no-codex).
 O catálogo continua com 25 plugins. Esta correção não altera o pacote nem a
 instalação pessoal ou as modificações existentes no repo Hermes.
 

@@ -157,18 +157,21 @@
     },
     {
       "plugin": "git-housekeeping",
-      "version": "0.1.0",
+      "version": "0.13.0",
       "skills": [
         "git-housekeeping:git-housekeeping"
       ],
       "paths": [
-        "/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/git-housekeeping/0.1.0/skills/git-housekeeping/SKILL.md",
-        "/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/git-housekeeping/0.1.0/skills/git-housekeeping/assets/trigger-evals.json"
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/git-housekeeping/0.13.0/skills/git-housekeeping/SKILL.md",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/git-housekeeping/0.13.0/skills/git-housekeeping/scripts/housekeeping.py"
       ],
-      "conclusion": "Vou conferir a skill e o recurso no cache instalado, apenas por leitura.\ngit-housekeeping:git-housekeeping — Próximo passo: obter `<repo>` ou `<pasta>` para varredura; skill e `assets/trigger-evals.json` lidos no cache, com recurso relativo à skill, sem template no projeto; nome interno `git-housekeeping` corresponde à invocação qualificada; requer Python ≥3.9, git ≥2.31 e `gh` autenticado para provas via GitHub, cuja disponibilidade não foi verificada; nenhuma execução realizada.",
+      "conclusion": "Instalação em CODEX_HOME isolado, skill habilitada e arquivos conferidos por SHA-256.",
       "read_commands": [
-        "/usr/bin/zsh -lc 'cat /home/joruge/.codex/plugins/cache/chewiesoft-marketplace/git-housekeeping/0.1.0/skills/git-housekeeping/SKILL.md /home/joruge/.codex/plugins/cache/chewiesoft-marketplace/git-housekeeping/0.1.0/skills/git-housekeeping/assets/trigger-evals.json'"
-      ]
+        "codex app-server (JSON-RPC skills/list)",
+        "Get-FileHash -Algorithm SHA256"
+      ],
+      "client": "codex-cli 0.180.0",
+      "platform": "Windows x64"
     },
     {
       "plugin": "hook-builder",
@@ -257,6 +260,44 @@
       "conclusion": "Vou ler a skill no cache instalado e conferir as referências, mantendo o smoke apenas em leitura.\n\n`release:release` — Próximo passo: solicitar a versão semântica; `--path` é opcional. Nome interno `release` compatível com a invocação; requer `git` e `gh` autenticado (não verificados). Template embutido no SKILL.md; sem recurso externo ou asset que exija fallback relativo à skill.",
       "read_commands": [
         "/usr/bin/zsh -lc 'cat /home/joruge/.codex/plugins/cache/chewiesoft-marketplace/release/2.0.1/skills/release/SKILL.md'"
+      ]
+    },
+    {
+      "plugin": "retrofit-skill",
+      "version": "0.13.0",
+      "skills": [
+        "retrofit-skill:retrofit-skill"
+      ],
+      "paths": [
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/retrofit-skill/0.13.0/codex-skills/retrofit-skill/SKILL.md",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/retrofit-skill/0.13.0/scripts/audit_gate.py"
+      ],
+      "client": "codex-cli 0.180.0",
+      "platform": "Windows x64",
+      "conclusion": "Instalação em CODEX_HOME isolado, skill habilitada e arquivos conferidos por SHA-256.",
+      "read_commands": [
+        "codex app-server (JSON-RPC skills/list)",
+        "Get-FileHash -Algorithm SHA256"
+      ]
+    },
+    {
+      "plugin": "retrofit-watch",
+      "version": "0.7.0",
+      "skills": [
+        "retrofit-watch:retrofit-watch"
+      ],
+      "paths": [
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/retrofit-watch/0.7.0/skills/retrofit-watch/SKILL.md",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/retrofit-watch/0.7.0/hooks/codex.json",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/retrofit-watch/0.7.0/skills/retrofit-watch/scripts/codex_retrofit_watch.py"
+      ],
+      "client": "codex-cli 0.180.0",
+      "platform": "Windows x64",
+      "conclusion": "Instalação em CODEX_HOME isolado, skill habilitada e arquivos conferidos por SHA-256. Stop descoberto com confiança pendente.",
+      "read_commands": [
+        "codex app-server (JSON-RPC skills/list)",
+        "Get-FileHash -Algorithm SHA256",
+        "codex app-server (JSON-RPC hooks/list)"
       ]
     },
     {
@@ -364,24 +405,20 @@
     },
     {
       "plugin": "windows-disk-cleanup",
-      "version": "0.3.3",
+      "version": "0.4.0",
       "client": "codex-cli 0.180.0",
       "platform": "Windows x64",
       "skills": [
         "windows-disk-cleanup:windows-disk-cleanup"
       ],
       "paths": [
-        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.3.3/skills/windows-disk-cleanup/SKILL.md",
-        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.3.3/skills/windows-disk-cleanup/assets/trigger-evals.json",
-        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.3.3/skills/windows-disk-cleanup/references/measurement.md",
-        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.3.3/skills/windows-disk-cleanup/references/safe-deletion.md",
-        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.3.3/skills/windows-disk-cleanup/references/wsl-docker.md"
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.4.0/skills/windows-disk-cleanup/SKILL.md",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/windows-disk-cleanup/0.4.0/skills/windows-disk-cleanup/scripts/compare-scans.ps1"
       ],
-      "conclusion": "Em CODEX_HOME isolado, o Codex instalou a versão 0.3.3 e retornou as skills habilitadas. SHA-256 dos arquivos instalados conferido contra o repositório.",
+      "conclusion": "Instalação em CODEX_HOME isolado, skill habilitada e arquivos conferidos por SHA-256.",
       "read_commands": [
-        "codex plugin list --marketplace chewiesoft-marketplace --json",
         "codex app-server (JSON-RPC skills/list)",
-        "Get-FileHash -Algorithm SHA256 (cache e fonte)"
+        "Get-FileHash -Algorithm SHA256"
       ]
     },
     {

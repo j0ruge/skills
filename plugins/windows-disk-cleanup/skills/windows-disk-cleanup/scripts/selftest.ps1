@@ -49,6 +49,20 @@ Set-Content "$WorkDir\tree\sub\hidden.txt" 'defg' -NoNewline
 $s = & "$here\scan.ps1" -Root "$WorkDir\tree" -OutDir "$WorkDir\out" -Tag T -DupMin 1
 Check 'scan counts hidden files' ($s -match 'files=2\b') $s
 
+# Two snapshots of the same root. A directory below the threshold has unknown previous size.
+$hist = @{ Root="$WorkDir\tree"; OutDir="$WorkDir\out"; Tag='sample'; DirMin=1; History=$true }
+$null = & "$here\scan.ps1" @hist
+New-Item -ItemType Directory "$WorkDir\tree\second" | Out-Null
+Set-Content "$WorkDir\tree\second\fresh.txt" 'x' -NoNewline
+Set-Content "$WorkDir\tree\sub\growth.txt" '12345' -NoNewline
+$hist.Root = $hist.Root.Replace('\', '/') + '/'
+$null = & "$here\scan.ps1" @hist
+$changes = @(Get-ChildItem "$WorkDir\out\history" -Recurse -Filter '*_changes.csv' | Import-Csv)
+$growth = @($changes | Where-Object State -eq 'grew')
+$fresh = @($changes | Where-Object State -eq 'only-after')
+Check 'history measures growth' ($growth.Count -eq 1 -and $growth[0].DeltaBytes -eq '5') "rows=$($changes.Count)"
+Check 'history keeps missing sizes unknown' ($fresh.Count -eq 1 -and !$fresh[0].DeltaBytes) "new=$($fresh.Count)"
+
 # dups: identical pair + hardlink + near-duplicate
 $dd = "$WorkDir\dups"; New-Item -ItemType Directory -Force $dd | Out-Null
 $a = New-Object byte[] (3MB); (New-Object Random 7).NextBytes($a)

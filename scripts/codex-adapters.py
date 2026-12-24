@@ -37,7 +37,15 @@ def build_artifacts(root):
             continue
         config = marketplace.read_json(config_path)
         commands = config.get('commands') if isinstance(config, dict) else None
-        if not isinstance(commands, list) or not commands:
+        hooks = config.get('hooks') if isinstance(config, dict) else None
+        if hooks is not None:
+            path = local_file(plugin, hooks)
+            if not path.is_relative_to((plugin / 'hooks').resolve()):
+                raise ValueError(f'hooks fora de hooks/: {path}')
+            data = json.loads(path.read_text(encoding='utf-8'))
+            if not isinstance(data, dict) or not isinstance(data.get('hooks'), dict) or not data['hooks']:
+                raise ValueError(f'hooks inválidos: {path}')
+        if not isinstance(commands, list) or not (commands or hooks):
             raise ValueError(f'commands inválidos: {config_path}')
         generated = marketplace.inside(plugin, plugin / 'codex-skills')
         generated_dirs.append(generated)
@@ -104,7 +112,9 @@ def build_artifacts(root):
                                           'license', 'homepage', 'repository', 'keywords']
                    if k in manifest}
         skills = marketplace.skill_paths(plugin, manifest)
-        overlay.update(skills=[*skills, './codex-skills'], commands=[])
+        overlay.update(skills=[*skills, './codex-skills'] if commands else skills, commands=[])
+        if hooks:
+            overlay['hooks'] = hooks
         artifacts[marketplace.inside(plugin, plugin / '.codex-plugin/plugin.json')] = (
             json.dumps(overlay, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
     for path in artifacts:

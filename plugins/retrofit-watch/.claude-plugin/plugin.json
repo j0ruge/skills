@@ -4,7 +4,7 @@
   "author": {
     "name": "Chewiesoft"
   },
-  "version": "0.6.1",
+  "version": "0.7.0",
   "category": "development",
   "keywords": [
     "retrofit",
@@ -20,7 +20,8 @@
     "sdd"
   ],
   "platforms": [
-    "claude-code"
+    "claude-code",
+    "codex"
   ],
   "skills": "./skills"
 }

@@ -5,8 +5,19 @@ license: MIT
 compatibility: Claude Code 2.1.163+ (Stop additionalContext); testado na 2.1.283 em 2026-09-30. Hook em Python 3, só biblioteca padrão, e git no PATH.
 metadata:
   author: JorUge
-  version: "0.6.1"
+  version: "0.7.0"
 ---
+
+## Codex
+
+No Codex, siga apenas esta seção. O hook Stop em `scripts/codex_retrofit_watch.py`
+lê o turno atual no histórico local e sugere revisão após cinco chamadas de
+ferramentas ou uma falha associada ao turno com uso de skill da loja.
+Revise o hook no cliente antes de habilitá-lo. Para uma revisão manual,
+use `$retrofit-watch:retrofit-watch <plugin>`. Identifique a evidência,
+a causa, a correção repetível e o teste. Omita segredos. Se houver lição
+útil, proponha `$retrofit-skill:retrofit-skill <plugin>` e aguarde autorização.
+Não publique automaticamente nem processe filas Claude.
 
 # retrofit-watch
 

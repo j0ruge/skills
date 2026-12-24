@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I -B -c \"import os,runpy; runpy.run_path(os.path.join(os.environ['PLUGIN_ROOT'],'skills','retrofit-watch','scripts','codex_retrofit_watch.py'),run_name='__main__')\"",
+            "commandWindows": "py -3.13 -I -B -c \"import os,runpy; runpy.run_path(os.path.join(os.environ['PLUGIN_ROOT'],'skills','retrofit-watch','scripts','codex_retrofit_watch.py'),run_name='__main__')\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -264,12 +264,36 @@ def _busy(path) -> tuple:
     return "", ""
 
 
+def _windows_cwds():
+    """Somente diretórios e nomes visíveis ao usuário. Não coleta argumentos."""
+    try:
+        import psutil
+    except (ImportError, OSError):
+        return None
+    found = {}
+    try:
+        for proc in psutil.process_iter():
+            if proc.pid == os.getpid():
+                continue
+            try:
+                cwd = proc.cwd()
+                if cwd and os.path.isabs(cwd):
+                    found[proc.pid] = (os.path.realpath(cwd), proc.name())
+            except (psutil.Error, OSError):
+                continue
+    except (psutil.Error, OSError):
+        return None
+    return found or None
+
+
 def proc_cwds(proc="/proc") -> dict | None:
     """{pid: (cwd real, comando)} de cada processo visível, sem o próprio; None sem /proc (macOS).
 
     A sessão aberta num worktree tem o cwd lá dentro; a que só entrou pelo shell, não (o processo
     dela fica onde foi aberto), e o processo do lado Windows do WSL não aparece.
     """
+    if os.name == "nt" and proc == "/proc":
+        return _windows_cwds()
     root = Path(proc)
     if not (root / "self").is_dir():
         return None
@@ -663,6 +687,8 @@ def _classify_worktree(facts: Facts, wt: Worktree, base: dict) -> Item:
 
     if same_path(wt.path, facts.current_path):
         return item("keep", "é o worktree onde a análise roda")
+    if wt.prunable and os.name == "nt" and wt.path.startswith("/") and not wt.path.startswith("//"):
+        return item("keep", "caminho Linux: confira a pasta na distribuição de origem")
     if wt.prunable and _caminho_windows(wt.path):
         return item("keep", "caminho do Windows: rode a limpeza pelo git do Windows")
     if wt.prunable:
@@ -671,6 +697,8 @@ def _classify_worktree(facts: Facts, wt: Worktree, base: dict) -> Item:
         return item("keep", "travado (git worktree lock)")
     if facts.cwd and _inside(facts.cwd, wt.path):
         return item("keep", "é o worktree onde a sessão está (o diretório atual)")
+    if os.name == "nt" and facts.procs is None:
+        return item("keep", "processos não conferidos no Windows. Confira psutil e as permissões")
     inside = sorted(pid for pid, (cwd, _) in (facts.procs or {}).items() if _inside(cwd, wt.path))
     if inside:
         more = f" e mais {len(inside) - 1}" if len(inside) > 1 else ""
@@ -811,6 +839,7 @@ def build_plan(facts: Facts) -> dict:
         "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "gh_available": facts.gh_available, "gh_reason": facts.gh_reason,
         "procs_checked": facts.procs is not None,
+        "windows_visible": len(facts.procs or {}) if os.name == "nt" else None,
         "items": [asdict(i) for i in items],
         "disk": {"git_kb": git_kb(facts.repo),
                  "worktrees_kb": sum(i.kb for i in items if i.decision == "delete")},

@@ -1,5 +1,9 @@
 # Changelog — `git-housekeeping`
 
+## [0.13.0] — 2026-12-24
+
+- Protege worktrees com processos visíveis no Windows via psutil e preserva registros Linux ao analisar pelo Windows.
+
 ## [0.12.2] — 2026-12-21
 
 ### O merge se confere pelo commit do PR, e o rascunho de amend pelo commit publicado

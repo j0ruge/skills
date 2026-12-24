@@ -2,7 +2,7 @@
 name: git-housekeeping
 description: "Safely deletes merged git branches (local and remote) and their worktrees, and clears session scratch folders (old handoffs, temp dirs). A read-only scan proves each merge and each folder's other copy; only the approved plan runs, with sha leases, a quarantine and confirmations. Triggers — merged branches, branch cleanup, stale worktrees, git housekeeping, prune branches, old handoffs, scratch folders."
 metadata:
-  version: 0.12.2
+  version: 0.13.0
 ---
 
 # git-housekeeping
@@ -185,10 +185,12 @@ Ficam sempre: a branch default, a branch atual, `main`, `master`, `develop`, `st
 PR aberto (sem `gh` para conferir, nenhuma remota sai), a branch de um rebase em andamento, e as do
 padrão local do usuário. Também fica o worktree onde a sessão está (o diretório atual), o que tem
 rebase, merge, bisect, cherry-pick ou revert parado, o que ganhou arquivo ignorado novo depois do
-plano, e o que tem um processo com o diretório atual lá dentro. Esse último sai do `/proc` (Linux e
-WSL): pega a sessão aberta no worktree, um terminal ou um servidor. Não pega a sessão que só entrou
-pelo shell (o processo dela fica onde foi aberto) nem o processo do lado Windows. Sem `/proc`
-(macOS), o cabeçalho do relatório diz `processos nos worktrees: não conferido`. O padrão local:
+plano, e o que tem um processo com o diretório atual lá dentro. No Linux, a verificação usa `/proc`. No Windows, instale `psutil` no Python que executa os
+scripts (`py -3.13 -m pip install --user psutil` se usar o 3.13). A análise e a aplicação conferem o
+diretório atual dos processos visíveis. Sem leitura disponível, mantenha as pastas. Revise também
+editores abertos fora da pasta, processos sem permissão e sessões do outro sistema. Execute o Git
+no sistema dono do caminho. Um registro Linux marcado como removível no Windows pode estar vivo.
+Em outros sistemas sem `/proc`, o relatório avisa que a conferência não ocorreu. O padrão local:
 
 ```bash
 git config --add housekeeping.protect 'deploy/*'

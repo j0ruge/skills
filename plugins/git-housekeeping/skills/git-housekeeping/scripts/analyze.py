@@ -66,7 +66,11 @@ def render(plan: dict) -> str:
     gh = "sim" if plan["gh_available"] else f"não ({plan['gh_reason']})"
     lines = [f"git-housekeeping: {plan['repo']} (remoto {plan['remote']}, default "
              f"{plan['default_branch']}, prova por PR: {gh})", ""]
-    if not plan.get("procs_checked", True):
+    if plan.get("windows_visible") is not None:
+        count = plan["windows_visible"]
+        lines[-1:-1] = [f"Windows: {count} processos com diretório visível. Processos sem acesso ficam fora."
+                        if count else "Windows: processos não conferidos. Verifique psutil e as permissões."]
+    elif not plan.get("procs_checked", True):
         # Sem /proc, a sessão aberta num worktree não segura o worktree: quem lê precisa saber.
         lines[-1:-1] = ["processos nos worktrees: não conferido (sem /proc)"]
     if not any(i["decision"] in ("delete", hk.A_PEDIDO) for i in plan["items"]):

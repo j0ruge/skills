@@ -10,6 +10,7 @@
     <tag>_years.csv    bytes by last-write year
     <tag>_dupcand.tsv  size<TAB>lastwrite<TAB>path for files >= -DupMin (input for dups.ps1)
     <tag>_summary.txt  file count, bytes seen, elapsed, and coverage (seen / used) when -Root is a drive root
+  With -History, retain dated directory snapshots and compare consecutive runs for this root and filters.
   Run several drives in parallel with Start-ThreadJob; a C# core makes ~2.5M files take a few minutes.
 .EXAMPLE
   pwsh -File scan.ps1 -Root C:\ -OutDir D:\inv
@@ -21,7 +22,8 @@ param(
     [int]$MaxDepth = 6,
     [long]$BigMin = 100MB,
     [long]$DupMin = 5MB,
-    [long]$DirMin = -1
+    [long]$DirMin = -1,
+    [switch]$History
 )
 # Keep byte counts in Int64. Max(1, $used) selects the Int32 overload in PowerShell.
 function Format-WdcVolumeUsage([long]$SeenBytes, [long]$UsedBytes) {
@@ -101,10 +103,19 @@ public static class WdcScanV2 {  // V2: Run() gained dirMin; a new name avoids c
 if (-not (Test-Path -LiteralPath $Root -PathType Container)) { "NOT FOUND: root '$Root' is not a folder"; exit 2 }
 if (-not ('WdcScanV2' -as [type])) { Add-Type -TypeDefinition $src -Language CSharp }
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+$Root = [IO.Path]::TrimEndingDirectorySeparator((Resolve-Path -LiteralPath $Root -ErrorAction Stop).ProviderPath)
+$OutDir = (Resolve-Path -LiteralPath $OutDir -ErrorAction Stop).ProviderPath
 $isDriveRoot = $Root -match '^[A-Za-z]:\\?$'
 if ($DirMin -lt 0) { $DirMin = if ($isDriveRoot) { 200MB } else { 1MB } }
 if (-not $Tag) {
     $Tag = if ($Root -match '^[A-Za-z]:\\?$') { $Root.Substring(0,1).ToUpper() } else { (Split-Path $Root -Leaf) -replace '[^\w\-]', '_' }
+}
+if ($History) {
+    $series = '{0}|{1}|{2}|{3}' -f $Root.ToUpperInvariant(), $Tag, $MaxDepth, $DirMin
+    $key = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($series)))
+    $historyDir = Join-Path $OutDir "history/$key"
+    New-Item -ItemType Directory -Path $historyDir -Force -ErrorAction Stop | Out-Null
+    $previous = Get-ChildItem -LiteralPath $historyDir -Filter '*_dirs.csv' -File | Sort-Object Name | Select-Object -Last 1
 }
 $r = [WdcScanV2]::Run($Root, $OutDir, $Tag, $MaxDepth, $BigMin, $DupMin, $DirMin) -split '\|'
 $line = $r[0]
@@ -117,3 +128,17 @@ if ($isDriveRoot) {
 }
 Set-Content -Path (Join-Path $OutDir "$($Tag)_summary.txt") -Value $line -Encoding utf8
 $line
+
+if ($History) {
+    $stamp = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffffffZ')
+    $snapshot = Join-Path $historyDir "${stamp}_dirs.csv"
+    Copy-Item -LiteralPath (Join-Path $OutDir "${Tag}_dirs.csv") -Destination $snapshot -ErrorAction Stop
+    "snapshot=$snapshot"
+    if ($previous) {
+        $report = Join-Path $historyDir "${stamp}_changes.csv"
+        $rows = @(& "$PSScriptRoot/compare-scans.ps1" -Before $previous.FullName -After $snapshot -ErrorAction Stop)
+        if ($rows.Count) { $rows | Export-Csv -LiteralPath $report -NoTypeInformation -ErrorAction Stop }
+        else { 'Path,Depth,State,BeforeBytes,AfterBytes,DeltaBytes' | Set-Content -LiteralPath $report -ErrorAction Stop }
+        "previous=$($previous.FullName) changes=$report"
+    }
+}

@@ -1,5 +1,9 @@
 # Changelog — retrofit-watch
 
+## [0.7.0] — 2026-12-24
+
+- Inclui um hook Stop próprio para o Codex, com sugestão de revisão local e sem publicação automática.
+
 ## [0.6.1] — 2026-12-18
 
 - A sessão aberta dentro do `.git` de um repo (`<repo>/.git`, ou uma pasta abaixo dele) deixa de derrubar

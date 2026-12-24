@@ -1,0 +1,11 @@
+{
+  "commands": [
+    {
+      "name": "retrofit-skill",
+      "source": "./commands/retrofit-skill.md",
+      "invocations": {
+        "entrada do usuário nesta invocação": "$ALVO"
+      }
+    }
+  ]
+}
