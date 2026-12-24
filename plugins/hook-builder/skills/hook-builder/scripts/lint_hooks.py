@@ -218,6 +218,9 @@ def lint_codex_handler(rep, where, event, handler, plugin_root):
     if htype in {"prompt", "agent"}:
         rep.warn(where, f"o Codex lê o handler {htype!r} e pula: ele nunca roda lá")
         return
+    label = handler.get("statusMessage")
+    if not isinstance(label, str) or not label.strip():
+        rep.warn(where, "defina statusMessage no handler para evitar 'Unnamed hook' em /hooks")
     if htype == "mcp_tool":
         for field in ("server", "tool"):
             if not handler.get(field):

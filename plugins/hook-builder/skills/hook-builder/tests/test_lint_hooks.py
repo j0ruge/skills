@@ -36,7 +36,8 @@ class LintTest(unittest.TestCase):
         (self.dir / "p" / "scripts").mkdir(parents=True, exist_ok=True)
         body = "import json, sys\n" + ("json.load(sys.stdin)['stop_hook_active']\n" if guard else "")
         (self.dir / "p" / "scripts" / "stop.py").write_text(body, encoding="utf-8")
-        return self.config({"hooks": {event: [{"hooks": [{"type": "command", "command": command}]}]}},
+        return self.config({"hooks": {event: [{"hooks": [{"type": "command", "command": command,
+                                                       "statusMessage": "Plugin de teste"}]}]}},
                            "p/hooks/hooks.json")
 
     def test_malformed_structure_is_an_error_in_every_host(self):
@@ -69,7 +70,8 @@ class LintTest(unittest.TestCase):
 
     def test_unchecked_stop_guard_is_a_warning(self):
         data = {"hooks": {"Stop": [{"hooks": [
-            {"type": "command", "command": 'python3 "${CLAUDE_PLUGIN_ROOT}/scripts/nao-existe.py"'}]}]}}
+            {"type": "command", "statusMessage": "Teste",
+             "command": 'python3 "${CLAUDE_PLUGIN_ROOT}/scripts/nao-existe.py"'}]}]}}
         for name, fragment in (("solto.json", "só resolve"), ("p/hooks/hooks.json", "não existe")):
             with self.subTest(name):
                 result = run(self.config(data, name), "--host", "both")
@@ -124,6 +126,19 @@ class LintTest(unittest.TestCase):
         self.assertIn("CLAUDE_PLUGIN_OPTION_", result.stdout)
         both = run(self.config(data), "--host", "both").stdout
         self.assertEqual(both.count("'once'"), 1, both)
+
+    def test_codex_label_warning(self):
+        for host in ("codex", "both", "claude"):
+            for label in (None, "", "  ", "Retrofit Watch"):
+                with self.subTest(host=host, label=label):
+                    handler = {"type": "command", "command": "echo ok"}
+                    if label is not None:
+                        handler["statusMessage"] = label
+                    path = self.config({"hooks": {"PostToolUse": [{"hooks": [handler]}]}})
+                    result = run(path, "--host", host)
+                    self.assertEqual(result.returncode, 0, result.stdout)
+                    expected = host != "claude" and not (label or "").strip()
+                    self.assertEqual(result.stdout.count("Unnamed hook"), int(expected), result.stdout)
 
     def test_codex_valid_shell_form_passes(self):
         command = 'python3 "${CLAUDE_PLUGIN_ROOT}/scripts/stop.py"'

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Claude Code 2.1.163+ (Stop additionalContext); verificado contra a 2.1.283 em 2026-09-30; tempos, limites e canais reconferidos contra a doc em 2026-10-07 (2.1.291). Fixtures Write/Edit capturadas na 2.1.309 em 2026-10-27. Codex CLI 0.164.0 conferido contra o código (tag rust-v0.164.0) e um probe ao vivo em 2026-10-27. Scripts em Python 3, só biblioteca padrão.
 metadata:
   author: JorUge
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # hook-builder
@@ -177,6 +177,7 @@ Threat model, matriz comportamental (loop, dupla execução, segredo, falha) e r
 | Script lê `$CLAUDE_TOOL_OUTPUT` e nunca age | ela não aparece no ambiente do hook (o `capture_payload.py` grava o real) | o input vem no stdin |
 | Hook dispara em `claude -p` de cron ou CI | o hook não distingue sessão desassistida | gate por sessão assistida (se precisar, leia `references/patterns.md` §7) |
 | Resposta velha depois de `--resume` | o `additionalContext` de eventos do meio da sessão é regravado, não recalculado | recalcule no `SessionStart` (`source: resume`) |
+| `Unnamed hook` em `/hooks` | Falta um rótulo no handler | Preencha `statusMessage`, confira o nome e revise a confiança em `/hooks` (ver `references/codex.md` §3) |
 | Hook não roda no Codex, sem erro | trust por hash: hook novo ou alterado é pulado até ser aprovado | `/hooks` no Codex. A flag `--dangerously-bypass-hook-trust` desliga o trust: só para captura ou E2E do seu hook, num `CODEX_HOME` descartável (`references/codex.md` §5 e §9) |
 | No Codex, o script roda sem argumentos | `args` não existe lá e é ignorado | forma shell, com o placeholder entre aspas |
 | `Write\|Edit` dispara no Codex com `tool_name: "apply_patch"` | alias de compatibilidade do Codex | trate os dois nomes; os caminhos estão nas linhas `*** … File:` do patch |

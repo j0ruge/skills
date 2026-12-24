@@ -41,7 +41,8 @@ def print_config(events, out_dir, matcher=None, host="claude"):
     if host == "codex":
         command = " ".join(shlex.quote(part) for part in
                            (python, script, "--capture", os.path.abspath(out_dir)))
-        handler = {"type": "command", "command": command, "timeout": 10}
+        handler = {"type": "command", "command": command, "timeout": 10,
+                   "statusMessage": "hook-builder probe"}
     else:
         handler = {"type": "command", "command": python,
                    "args": [script, "--capture", os.path.abspath(out_dir)], "timeout": 10}

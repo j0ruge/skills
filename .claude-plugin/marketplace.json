@@ -1027,7 +1027,7 @@
     {
       "name": "hook-builder",
       "source": "./plugins/hook-builder",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "description": "Build, package and prove hooks for Claude Code and Codex CLI against the current official references: right event and output channel, real payload capture, loop guards, plugin-data state, fixture tests and a live firing check. Triggers — hook, hooks.json, PreToolUse, PostToolUseFailure, Stop hook, SessionStart, plugin hook, Codex hooks.",
       "category": "development",
       "keywords": [

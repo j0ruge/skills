@@ -1,5 +1,11 @@
 # Changelog — hook-builder
 
+## [0.3.0] — 2026-12-24
+
+O lint avisa quando um handler executável do Codex fica sem texto em `statusMessage`.
+O probe agora traz um nome. O caso do retrofit-watch mostrou que definir o nome
+em `/hooks` pode exigir nova revisão de confiança mesmo com o comando intacto.
+
 ## [0.2.0] — 2026-10-27
 
 Suporte ao Codex CLI. Um hook que precisava rodar igual no Claude Code e no Codex mostrou que a

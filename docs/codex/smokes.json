@@ -175,17 +175,17 @@
     },
     {
       "plugin": "hook-builder",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "skills": [
         "hook-builder:hook-builder"
       ],
       "paths": [
-        "/home/joruge/.wt/codex-smoke-hb/home/plugins/cache/chewiesoft-marketplace/hook-builder/0.2.0/skills/hook-builder/references/codex.md"
+        "$env:CODEX_HOME/plugins/cache/chewiesoft-marketplace/hook-builder/0.3.0/skills/hook-builder/references/codex.md"
       ],
       "read_commands": [
-        "/usr/bin/zsh -lc 'head -n 30 /home/joruge/.wt/codex-smoke-hb/home/plugins/cache/chewiesoft-marketplace/hook-builder/0.2.0/skills/hook-builder/references/codex.md'"
+        "Get-Content \"$env:CODEX_HOME/plugins/cache/chewiesoft-marketplace/hook-builder/0.3.0/skills/hook-builder/references/codex.md\" | Select-String 'Nome em'"
       ],
-      "conclusion": "NAMES: hook-builder:hook-builder\nHEADING: # Codex CLI — o mesmo contrato, com diferenças que mordem\n(codex-cli 0.164.0, 2026-10-27, CODEX_HOME descartável; a cobertura do topo deste arquivo é a do lote de 2026-10-22)"
+      "conclusion": "Codex CLI 0.180.0, 2026-12-24, CODEX_HOME descartável. skills/list confirmou hook-builder:hook-builder habilitada. A referência instalada contém a orientação sobre o nome em /hooks."
     },
     {
       "plugin": "html-presentation",

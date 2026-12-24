@@ -52,6 +52,12 @@ opt out". Hook de ferramenta é guarda útil, não fronteira completa.
 | `prompt`, `agent` | — | lido e **pulado** |
 | `http` | — | não existe |
 
+- **Nome em `/hooks`.** Defina um rótulo curto no próprio handler, ao lado de `type`,
+  por exemplo `"statusMessage": "Retrofit Watch"`. Sem esse campo, o comando do plugin
+  apareceu como `Unnamed hook`. Ao acrescentar só o rótulo, `/hooks → Stop` exibiu
+  `Retrofit Watch` e `hooks/list` passou de `trusted` para `modified` (Codex CLI 0.180.0,
+  2026-12-24). Confira o comando e a origem antes de renovar a confiança (§5).
+  O lint em modo `codex` ou `both` avisa quando falta texto no rótulo.
 - **Não existe `args`.** O handler não tem `deny_unknown_fields`, então a chave é ignorada e o
   `command` roda **sem os argumentos**. Um `{"command": "python3", "args": ["hook.py"]}` vira
   `python3` lendo o JSON do stdin como código. Use a forma shell.
