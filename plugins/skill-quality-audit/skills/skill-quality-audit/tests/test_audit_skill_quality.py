@@ -145,6 +145,16 @@ class TestSkillValida(Base):
 
 
 class TestSkillInvalida(Base):
+    def test_sintaxe_identifica_script_em_subpasta(self):
+        d = make_skill(self.tmp, "skill-subpasta", files={
+            "scripts/sub/erro.py": "def invalida(:\n",
+        })
+        rc, out = self.run_script(d, "--external", "off", "--format", "json")
+        self.assertEqual(rc, 1, out)
+        findings = json.loads(out)["skills"][0]["findings"]
+        self.assertTrue(any(f["id"] == "B7" and "scripts/sub/erro.py" in f["msg"]
+                            for f in findings), findings)
+
     def test_varios_defeitos_rc1(self):
         md = textwrap.dedent("""\
             ---
@@ -245,9 +255,12 @@ class TestRevisaoAdversarial(Base):
         d = make_skill(self.tmp / "skills", "skill-ok")
         bindir = self.tmp / "bin"
         bindir.mkdir()
-        fake = bindir / "agentskills"
-        fake.write_text("#!/bin/sh\necho \"Valid skill: $2\"\n", encoding="utf-8")
-        fake.chmod(0o755)
+        if os.name == "nt":
+            (bindir / "agentskills.cmd").write_text('@echo off\necho Valid skill: %2\n', encoding="utf-8")
+        else:
+            fake = bindir / "agentskills"
+            fake.write_text("#!/bin/sh\necho \"Valid skill: $2\"\n", encoding="utf-8")
+            fake.chmod(0o755)
         self.env["PATH"] = str(bindir) + os.pathsep + "/usr/bin" + os.pathsep + "/bin"
         rc, out = self.run_script(d, "--audit-skill-sh", self.tmp / "nao-existe.sh")
         self.assertEqual(rc, 0, out)
@@ -322,7 +335,9 @@ class TestParidadeClaims(Base):
 
     def test_mesmas_linhas_que_listar_afirmacoes(self):
         irma = self.localizar_irma()
-        if irma is None or shutil.which("bash") is None:
+        import runpy
+        bash = runpy.run_path(str(SCRIPT))["find_bash"]()
+        if irma is None or bash is None:
             self.skipTest("skill-claim-check ausente neste harness: paridade não verificável")
         md = textwrap.dedent("""\
             ---
@@ -346,7 +361,7 @@ class TestParidadeClaims(Base):
             Depois do bloco: 500 linhas.
             """)
         d = make_skill(self.tmp / "skills", "skill-claims", skill_md=md)
-        rc_irma = subprocess.run(["bash", str(irma), str(d)], capture_output=True, text=True,
+        rc_irma = subprocess.run([bash, irma.as_posix(), d.as_posix()], capture_output=True, text=True,
                                  env=self.env, timeout=60)
         self.assertEqual(rc_irma.returncode, 0, rc_irma.stdout + rc_irma.stderr)
         linhas_irma = sorted(int(t[1:]) for t in rc_irma.stdout.split() if t[:1] == "L" and t[1:].isdigit())
@@ -447,9 +462,12 @@ class TestCamposClaudeCodeNoTopo(Base):
         bindir = self.tmp / "bin"
         bindir.mkdir(exist_ok=True)
         (bindir / "saida.txt").write_text(saida, encoding="utf-8")
-        fake = bindir / "agentskills"
-        fake.write_text(f"#!/bin/sh\ncat '{bindir / 'saida.txt'}'\nexit 1\n", encoding="utf-8")
-        fake.chmod(0o755)
+        if os.name == "nt":
+            (bindir / "agentskills.cmd").write_text('@echo off\ntype "%~dp0saida.txt"\nexit /b 1\n', encoding="utf-8")
+        else:
+            fake = bindir / "agentskills"
+            fake.write_text(f"#!/bin/sh\ncat '{bindir / 'saida.txt'}'\nexit 1\n", encoding="utf-8")
+            fake.chmod(0o755)
         self.env["PATH"] = str(bindir) + os.pathsep + "/usr/bin" + os.pathsep + "/bin"
 
     def _achados(self, d, *extra):
@@ -627,9 +645,12 @@ class TestLicoesDe20260928(Base):
         d = make_skill(self.tmp / "skills", "skill-uvx")
         bindir = self.tmp / "bin-uvx"
         bindir.mkdir()
-        fake = bindir / "uvx"
-        fake.write_text("#!/bin/sh\necho \"args: $*\"\n", encoding="utf-8")
-        fake.chmod(0o755)
+        if os.name == "nt":
+            (bindir / "uvx.cmd").write_text('@echo off\necho args: %*\n', encoding="utf-8")
+        else:
+            fake = bindir / "uvx"
+            fake.write_text("#!/bin/sh\necho \"args: $*\"\n", encoding="utf-8")
+            fake.chmod(0o755)
         self.env["PATH"] = str(bindir) + os.pathsep + "/usr/bin" + os.pathsep + "/bin"
         self.env.pop("SQA_NO_UVX", None)
         rc, out = self.run_script(d, "--audit-skill-sh", self.tmp / "nao-existe.sh")

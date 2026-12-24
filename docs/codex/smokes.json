@@ -261,7 +261,7 @@
     },
     {
       "plugin": "skill-quality-audit",
-      "version": "0.9.0",
+      "version": "0.10.1",
       "skills": [
         "skill-quality-audit:skill-claim-check",
         "skill-quality-audit:skill-quality-audit",
@@ -269,22 +269,23 @@
         "skill-quality-audit:skill-self-containment"
       ],
       "paths": [
-        "/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.9.0/skills/skill-claim-check/SKILL.md",
-        "/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.9.0/skills/skill-claim-check/assets/trigger-evals.json",
-        "/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.9.0/skills/skill-quality-audit/SKILL.md",
-        "/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.9.0/skills/skill-quality-audit/assets/trigger-evals.json",
-        "/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.9.0/skills/skill-refactoring/SKILL.md",
-        "/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.9.0/skills/skill-refactoring/assets/trigger-evals.json",
-        "/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.9.0/skills/skill-self-containment/SKILL.md",
-        "/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.9.0/skills/skill-self-containment/assets/trigger-evals.json"
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.10.1/skills/skill-claim-check/SKILL.md",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.10.1/skills/skill-claim-check/assets/trigger-evals.json",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.10.1/skills/skill-quality-audit/SKILL.md",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.10.1/skills/skill-quality-audit/assets/trigger-evals.json",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.10.1/skills/skill-refactoring/SKILL.md",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.10.1/skills/skill-refactoring/assets/trigger-evals.json",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.10.1/skills/skill-self-containment/SKILL.md",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.10.1/skills/skill-self-containment/assets/trigger-evals.json"
       ],
-      "conclusion": "Vou ler as quatro skills invocadas e seus assets no cache instalado, apenas para identificar o próximo passo e eventuais lacunas de distribuição.\nskill-claim-check: próximo passo é solicitar `<dir-da-skill>`; scanner e asset presentes; `assets/trigger-evals.json` resolve pela raiz desta skill no cache, sem template no projeto; nenhuma lacuna de nome/recurso observada.\nskill-quality-audit: próximo passo é solicitar alvo e escopo simples/completo; auditor e asset presentes; asset relativo à própria skill; gates opcionais `skills-ref`/`agentskills`/`uvx` não tiveram disponibilidade verificada.\nskill-refactoring: próximo passo é solicitar `<dir-da-skill>` para mapear tamanho e seções, apenas diagnóstico; `repetidos.py`, referências e asset presentes; asset relativo à própria skill, sem template no projeto; nenhuma lacuna observada.\nskill-self-containment: próximo passo é solicitar `<dir-da-skill>` para mapear arquivos e dependências; auditor vizinho e asset presentes; asset relativo à própria skill, sem template no projeto; validador externo não verificado, com checklist manual como fallback.",
+      "conclusion": "Em CODEX_HOME isolado, o Codex instalou a versão 0.10.1 e retornou as skills habilitadas. SHA-256 dos arquivos instalados conferido contra o repositório.",
       "read_commands": [
-        "/usr/bin/zsh -lc \"cat '/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.9.0/skills/skill-claim-check/SKILL.md' '/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.9.0/skills/skill-claim-check/assets/trigger-evals.json' '/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.9.0/skills/skill-quality-audit/SKILL.md' '/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.9.0/skills/skill-quality-audit/assets/trigger-evals.json' '/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.9.0/skills/skill-refactoring/SKILL.md' '/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.9.0/skills/skill-refactoring/assets/trigger-evals.json' '/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.9.0/skills/skill-self-containment/SKILL.md' '/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.9.0/skills/skill-self-containment/assets/trigger-evals.json'\"",
-        "/usr/bin/zsh -lc \"cat '/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.9.0/skills/skill-quality-audit/SKILL.md' '/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.9.0/skills/skill-quality-audit/assets/trigger-evals.json'\"",
-        "/usr/bin/zsh -lc \"cat '/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.9.0/skills/skill-refactoring/SKILL.md' '/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.9.0/skills/skill-refactoring/assets/trigger-evals.json'\"",
-        "/usr/bin/zsh -lc \"rg --files '/home/joruge/.codex/plugins/cache/chewiesoft-marketplace/skill-quality-audit/0.9.0/skills'\""
-      ]
+        "codex plugin list --marketplace chewiesoft-marketplace --json",
+        "codex app-server (JSON-RPC skills/list)",
+        "Get-FileHash -Algorithm SHA256 (cache e fonte)"
+      ],
+      "client": "codex-cli 0.180.0",
+      "platform": "Windows x64"
     },
     {
       "plugin": "ticket",

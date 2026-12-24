@@ -436,24 +436,38 @@ def check_frontmatter(rep: Report, fm: FM, args, roots):
         rep.add(INFO, "A7", f"related_skills não encontradas neste harness (ok se a skill roda sozinha): {missing}")
 
 
+def find_bash():
+    """No Windows, o launcher do WSL não lê caminhos nativos do checkout."""
+    bash = shutil.which("bash")
+    if os.name != "nt" or not bash or Path(bash).parent.name.lower() != "system32":
+        return bash
+    git = shutil.which("git")
+    if git:
+        candidate = Path(git).resolve().parents[1] / "bin" / "bash.exe"
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
 def git_ignored(d: Path, rels: list) -> set:
     """Quais caminhos (relativos a d) o git ignora. Fora de repositório git, ou sem git: nenhum."""
     git = shutil.which("git")
     if not rels or git is None:
         return set()
     try:
-        proc = subprocess.run([git, "-C", str(d), "check-ignore", "--stdin"], input="\n".join(rels),
+        proc = subprocess.run([git, "-C", str(d), "check-ignore", "-z", "--stdin"],
+                              input="\0".join(rels) + "\0",
                               capture_output=True, text=True, timeout=30)
     except (OSError, subprocess.TimeoutExpired):
         return set()
     # rc 0 = algum ignorado; 1 = nenhum; 128 = não é repositório (tratado como nenhum)
-    return {l.strip() for l in proc.stdout.splitlines() if l.strip()} if proc.returncode == 0 else set()
+    return {item for item in proc.stdout.split("\0") if item} if proc.returncode == 0 else set()
 
 
 def is_module(p: Path, src: str) -> bool:
-    """Módulo Python importado por outro script: sem __main__, sem argparse e sem bit de execução."""
+    """Módulo Python importado por outro script: sem __main__, sem argparse e sem bit de execução POSIX."""
     return (p.suffix == ".py" and "__main__" not in src and "argparse" not in src
-            and not os.access(p, os.X_OK))
+            and (os.name == "nt" or not os.access(p, os.X_OK)))
 
 
 def check_files(rep: Report, skill_md: str, args):
@@ -527,7 +541,7 @@ def check_files(rep: Report, skill_md: str, args):
         rep.add(OK, "B5", f"CHANGELOG no nível do plugin: {plugin_cl}")
     else:
         rep.add(INFO if args.no_changelog_required else ERRO, "B5", "CHANGELOG.md ausente")
-    junk = sorted(str(p.relative_to(d)) for p in d.rglob("*")
+    junk = sorted(p.relative_to(d).as_posix() for p in d.rglob("*")
                   if p.name in ("__pycache__", ".DS_Store") or p.suffix == ".pyc")
     ignored = git_ignored(d, junk)
     if [j for j in junk if j not in ignored]:
@@ -535,9 +549,9 @@ def check_files(rep: Report, skill_md: str, args):
     elif junk:
         rep.add(INFO, "B6", f"lixo local ignorado pelo git (não vai para o repositório): {junk[:3]}")
 
-    bash = shutil.which("bash")
+    bash = find_bash()
     for p in code_files:
-        rel = str(p.relative_to(d))
+        rel = p.relative_to(d).as_posix()
         src = texts[rel]
         if p.suffix == ".py":
             try:
@@ -549,7 +563,7 @@ def check_files(rep: Report, skill_md: str, args):
                 rep.add(SKIP, "B7", f"{rel}: bash indisponível, sintaxe não verificada")
             else:
                 try:
-                    proc = subprocess.run([bash, "-n", str(p)], capture_output=True, text=True, timeout=30)
+                    proc = subprocess.run([bash, "-n", p.as_posix()], capture_output=True, text=True, timeout=30)
                 except subprocess.TimeoutExpired:
                     rep.add(AVISO, "B7", f"{rel}: bash -n não terminou em 30s")
                     continue

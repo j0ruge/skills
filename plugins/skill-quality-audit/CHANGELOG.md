@@ -1,5 +1,9 @@
 # Changelog — skill-quality-audit
 
+## [0.10.1] — 2026-12-24
+
+A skill skill-quality-audit 0.8.1 usa separadores consistentes no Windows ao conferir scripts e arquivos ignorados pelo Git. Evita a interrupção por KeyError e o falso aviso B6.
+
 ## [0.10.0] — 2026-12-17
 
 ### `skill-quality-audit` 0.8.0: probe focado de procedimento documentado

@@ -1,5 +1,11 @@
 # Changelog: skill-quality-audit
 
+## [0.8.1] - 2026-12-24 - caminhos relativos no Windows
+
+Normaliza com as_posix() as chaves da leitura de scripts e os caminhos consultados no Git.
+No Windows, usa Git Bash quando o sistema aponta para o launcher WSL, respeita os nomes retornados pelo Git com separadores NUL e evita interpretar X_OK como bit POSIX. As simulações dos validadores usam comandos nativos.
+O teste de sintaxe agora exige que o diagnóstico identifique o caminho relativo completo.
+
 ## [0.8.0] - 2026-12-17 - probe focado de procedimento documentado e prosa contra `platforms`
 
 **Motivação:** a fase 5 só mandava rodar script alterado (`--help`, caso válido, caso inválido).
