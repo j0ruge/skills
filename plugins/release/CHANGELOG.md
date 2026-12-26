@@ -1,5 +1,17 @@
 # Changelog — release
 
+## [2.2.0] — 2026-12-26
+
+A pedido do dono, o agente também pode carregar a skill no Claude Code e no Cursor.
+
+- **A trava parava a entrega no último passo.** Com `disable-model-invocation: true`, o agente que tinha acabado de publicar a
+  versão, com autorização, não podia escrever as notas: era preciso alguém digitar o comando. O campo saiu.
+- **Publicar continua com a pessoa.** O passo 7 criava a release nova "sem pedir confirmação", porque só alguém podia chamar a
+  skill. Agora isso só vale para quem a digitou: o agente que a carregou sozinho mostra a nota e o comando, e espera o ok.
+- **No Codex nada muda:** o `agents/openai.yaml` continua a exigir `$release:release`.
+
+Com o campo fora, somem o aviso A4 e o erro G2 que as versões anteriores registravam como dívida.
+
 ## [2.1.1] — 2026-12-23
 
 Lição da primeira release de um pacote num monorepo com uma série de tags por pacote, pedida sem `--path`.

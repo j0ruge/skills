@@ -1,10 +1,9 @@
 ---
 name: release
 description: "Create a GitHub Release with categorized English notes from git history, on any stack. Follows the repo's tag series (`v1.2.0`, `<package>-v1.2.0`), covers a first release, and edits the notes of an already-published version instead of tagging it twice. Triggers — release, release notes, GitHub Release, gh release, changelog, semver, monorepo."
-disable-model-invocation: true
-compatibility: "Claude Code and Cursor read disable-model-invocation only at the top: the skill runs only as /release:release (/release in Cursor), never from context, because it publishes a GitHub Release. Requires git and an authenticated gh CLI."
+compatibility: "Requires git and an authenticated gh CLI."
 metadata:
-  version: 2.1.1
+  version: 2.2.0
 ---
 
 ## User Input
@@ -292,7 +291,8 @@ Use **exactly** this format (adapt sections according to the collected data — 
 ### 7. Create or edit the Release
 
 **A new tag**, in a repo with no release script of its own (step 2) — immediately after composing the release note, create the GitHub Release **without
-asking for confirmation**:
+asking for confirmation**. This holds only when the user typed the skill. If you loaded it yourself, from
+context, show the note and the command, and run it on the user's go-ahead:
 
 ```bash
 gh release create $TAG --target $(git branch --show-current) --title "$TAG" --notes "$RELEASE_NOTES"
