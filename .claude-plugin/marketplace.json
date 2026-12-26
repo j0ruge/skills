@@ -499,6 +499,29 @@
       ]
     },
     {
+      "name": "design-from-code",
+      "source": "./plugins/design-from-code",
+      "version": "0.1.0",
+      "description": "Gera ou atualiza DESIGN.md a partir da interface existente. Rastreia componentes e estilos até as telas em uso, confronta o código com o navegador e orienta a próxima tela sem redesenhar o produto. Triggers — DESIGN.md, extrair design, identidade visual, guia de interface, manter o estilo, design system.",
+      "category": "development",
+      "keywords": [
+        "design-md",
+        "design-system",
+        "frontend",
+        "ui",
+        "design-tokens",
+        "component-reuse",
+        "responsive",
+        "accessibility",
+        "playwright"
+      ],
+      "platforms": [
+        "claude-code",
+        "cursor",
+        "codex"
+      ]
+    },
+    {
       "name": "dev-script",
       "source": "./plugins/dev-script",
       "version": "0.7.1",

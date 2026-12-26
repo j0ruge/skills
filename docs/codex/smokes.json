@@ -127,6 +127,27 @@
       ]
     },
     {
+      "plugin": "design-from-code",
+      "version": "0.1.0",
+      "skills": [
+        "design-from-code:design-from-code"
+      ],
+      "paths": [
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/design-from-code/0.1.0/skills/design-from-code/SKILL.md",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/design-from-code/0.1.0/skills/design-from-code/assets/design-template.md",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/design-from-code/0.1.0/skills/design-from-code/references/verification.md",
+        "$CODEX_HOME/plugins/cache/chewiesoft-marketplace/design-from-code/0.1.0/skills/design-from-code/scripts/measure.mjs"
+      ],
+      "conclusion": "Instalação isolada e descoberta pelo cliente. Os arquivos coincidiram com a origem. A leitura da skill e o medidor instalado distinguiram estilos de componentes em contextos diferentes.",
+      "read_commands": [
+        "codex plugin list --marketplace chewiesoft-marketplace --json",
+        "codex app-server --stdio (skills/list)",
+        "Comparação SHA-256 da cópia instalada e medição em navegador offline"
+      ],
+      "client": "codex-cli 0.180.0",
+      "platform": "Ubuntu 24.04 x86_64"
+    },
+    {
       "plugin": "dev-script",
       "version": "0.6.0",
       "skills": [

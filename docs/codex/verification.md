@@ -475,3 +475,11 @@ A suíte geral registrou 77 testes aprovados e três falhas tanto na base como
 com o patch. As três falhas vieram de `bwrap: setting up uid map: Permission denied`
 nos cenários de distribuição. O teste de instalação da skill usou um perfil
 temporário separado e dispensou o Bubblewrap.
+
+## design-from-code
+
+Em 25/dez/2026, no Ubuntu 24.04 x86_64 com Codex CLI 0.180.0, o pacote 0.1.0 foi instalado em um perfil isolado a partir do clone candidato. O cliente encontrou `design-from-code:design-from-code` via `skills/list`. O catálogo apresentou 30 plugins, só o pacote solicitado foi habilitado e a comparação por SHA-256 conferiu os arquivos instalados. Desktop, macOS e Windows não foram avaliados.
+
+Com um `CODEX_HOME` novo, na raiz da loja, use `codex plugin marketplace add "$PWD" --json`, `codex plugin add design-from-code@chewiesoft-marketplace --json` e `codex plugin list --marketplace chewiesoft-marketplace --json`. Para verificar o medidor, a partir de um projeto local que já disponha de Playwright, execute `node --test "$LOJA/plugins/design-from-code/tests/measure.test.mjs"` com `LOJA` apontando para o clone. O teste aceita `CHROMIUM_PATH` para selecionar um Chrome local.
+
+O ensaio sintético verificou escopo da cor, foco, mudança de altura na quebra de largura, conteúdo excedente, seletor ambíguo, alvo oculto e limite de espera. Uma animação de largura em um elemento filho reproduziu uma medição prematura de 50 px. A leitura passou a esperar o fim da animação e confirmou 120 px. Em prova local adicional, o medidor instalado distinguiu uma tela de login e duas variantes de botão renderizadas isoladamente com os estilos compilados de seus aplicativos. A leitura registrou as pilhas CSS, sem assumir qual fonte desenhou os glifos. Nenhum dado das aplicações é necessário no pacote.

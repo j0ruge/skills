@@ -215,6 +215,13 @@ CURSOR_SKILL_MAP: list[dict[str, Any]] = [
         ),
     },
     {
+        "plugin": "design-from-code",
+        "cursor_name": "design-from-code",
+        "display": "Design from Code — derive DESIGN.md from existing screens, components and measured styles",
+        "source_type": "skill",
+        "source_dir": "plugins/design-from-code/skills/design-from-code",
+    },
+    {
         "plugin": "dev-script",
         "cursor_name": "dev-script",
         "display": "Dev Script — generate idempotent dev.sh / dev.ps1 launchers (Compose, mkcert HTTPS-on-LAN, smart port handling)",
@@ -529,6 +536,7 @@ _CLAUDE_CODE_INSTRUCTIONS = """\
       /plugin install codereview
       /plugin install ddd
       /plugin install deploy
+      /plugin install design-from-code
       /plugin install dev-script
       /plugin install dotnet-wpf
       /plugin install pdf-generation

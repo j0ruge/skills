@@ -6,6 +6,12 @@ para não se perder. Complementa os `CHANGELOG.md` de cada plugin — eles conta
 
 ---
 
+## 2026-12-25 — Extrair padrões de telas em uso
+
+Um componente pode variar por tema, contêiner e estado. A [skill design-from-code](plugins/design-from-code/skills/design-from-code/SKILL.md) exige uma origem verificável para cada decisão e registra as diferenças entre documentação e uso. O ensaio com controles de aplicativos diferentes distinguiu o estilo local sem copiar a identidade entre projetos.
+
+O teste de largura falhou enquanto um elemento filho animava. O medidor passou a aguardar também os descendentes do alvo, com prazo finito. A prova está em [verificação do pacote](docs/codex/verification.md#design-from-code).
+
 ## 2026-11-29 — Suíte ampla da retrofit-watch com temporário privado
 
 Missão `20261128-retrofit-watch-temporario-codex`.

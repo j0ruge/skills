@@ -1,6 +1,6 @@
 # Compatibilidade Codex
 
-Inventário dos 34 plugins: 31 auditados em 2026-10-22; `windows-games-linux` entrou em 2026-10-23 sem avaliação Codex (`not_checked`), `prompt-cache-audit` entrou em 2026-11-17 como `unsupported`, e `handoff` entrou em 2026-12-02 com smoke em CLI 0.173.0. O `env-docs-sync`, que entrou em 2026-10-27, saiu em 2026-12-17: passou a ser distribuído num marketplace privado, junto da CLI de KB de que depende. Apenas `supported` entra no catálogo.
+Inventário dos 35 plugins: 31 auditados em 2026-10-22; `windows-games-linux` entrou em 2026-10-23 sem avaliação Codex (`not_checked`), `prompt-cache-audit` entrou em 2026-11-17 como `unsupported`, e `handoff` entrou em 2026-12-02 com smoke em CLI 0.173.0. O `env-docs-sync`, que entrou em 2026-10-27, saiu em 2026-12-17: passou a ser distribuído num marketplace privado, junto da CLI de KB de que depende. `design-from-code` foi validado no Linux em 25/dez/2026. Apenas `supported` entra no catálogo.
 Os smokes cobrem instalação, descoberta, leitura no cache e entrada de cada workflow;
 operações integrais de domínio e dependências autenticadas não fazem parte do smoke.
 A cobertura original foi medida no Ubuntu 24.04. No Windows x64 com CLI
@@ -19,6 +19,7 @@ Versão mínima ainda não estabelecida. Veja [verification.md](verification.md)
 | criar-techspec | `supported` | `commands/criar-techspec.md` | 1 arquivos de scripts/referências/templates/assets | PRD local aprovado; leitura do repo. Template empacotado; não exige acesso externo no smoke. |
 | ddd | `supported` | `skills/ddd/SKILL.md` | 19 arquivos de scripts/referências/templates/assets | Leitura de código/documentos; ferramentas de agente do host quando disponíveis. Referências Agent descrevem delegação; smoke cobre entrada e leitura, sem acionar delegação. |
 | deploy | `supported` | `skills/staging/SKILL.md` | 5 arquivos de scripts/referências/templates/assets | Git, gh ou acesso ao host, pipeline do projeto. Skill publicada como deploy:staging; smoke não promove ambientes. |
+| design-from-code | `supported` | `skills/design-from-code/SKILL.md` | 3 arquivos de scripts/referências/templates/assets | Leitura do projeto e Markdown. A medição opcional usa um Locator do Playwright para JavaScript. [Ensaio](verification.md#design-from-code). |
 | dev-script | `supported` | `skills/dev-script/SKILL.md` | 9 arquivos de scripts/referências/templates/assets | Bash/PowerShell e ferramentas da stack do consumidor. Gera scripts para os sistemas do projeto; smoke não executa os scripts gerados. |
 | dotnet-wpf | `partial` | `skills/dotnet-desktop-setup/SKILL.md`<br>`skills/dotnet-wpf-design/SKILL.md`<br>`skills/dotnet-wpf-e2e-testing/SKILL.md`<br>`skills/dotnet-wpf-mvvm/SKILL.md` | 28 arquivos de scripts/referências/templates/assets | Windows, .NET, ferramentas WPF/FlaUI. Agrupamento preservado: setup exige regras, hooks e configuração Claude; três skills isoladas não autorizam publicar o pacote inteiro. |
 | executar-task | `supported` | `commands/executar-task.md` | 0 arquivos de scripts/referências/templates/assets | Projeto com tarefas e ferramentas da stack. Testes e convenções dependem do projeto consumidor. |

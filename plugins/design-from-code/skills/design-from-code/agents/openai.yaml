@@ -1,0 +1,4 @@
+interface:
+  display_name: "Design from Code"
+  short_description: "Extraia um DESIGN.md fiel à interface existente"
+  default_prompt: "Use $design-from-code para documentar o visual desta aplicação em DESIGN.md e mostrar como estendê-lo em uma tela nova."
