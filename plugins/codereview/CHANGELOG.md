@@ -2,6 +2,23 @@
 
 Formato: [Semantic Versioning](https://semver.org/)
 
+## [2.30.8] — 2026-12-29
+
+### A sugestão sobre um componente de dependência com guia instalado cita a frase que a permite
+
+Patch: uma lição de uma revisão, sem mudar gatilho.
+
+- **O agente por arquivo confere a sugestão com o guia do componente, quando o pacote instalado traz um**
+  (`references/per-file-agent.md`, *Scope*). Hooks, outras APIs e pacotes que só têm README ficam fora.
+  Um agente leu o guia inteiro de um componente, citou só a
+  parte que apoiava o achado (LOW) e sugeriu um uso que o mesmo guia lista entre os erros comuns. A
+  correção foi aplicada, e depois recusada e desfeita. Ler o guia não bastou: agora a regra pede a
+  comparação com a seção de erros comuns e a citação da frase que permite o uso. Sem a frase, o achado
+  sai como `needs reproduction`.
+- Um teste do contrato em `tests/test_prose_contract.py`.
+- O `SKILL.md` só muda a versão. Os avisos C1 (tamanho) e C2 (referências encadeadas) são dívida
+  anterior.
+
 ## [2.30.7] — 2026-12-22
 
 ### Commits com trabalho pendente: o pendente não some mais da revisão

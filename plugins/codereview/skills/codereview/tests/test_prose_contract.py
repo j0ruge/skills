@@ -26,6 +26,21 @@ import prose_units  # noqa: E402
 
 
 class TestContratoDeProsa(unittest.TestCase):
+    def test_sugestao_sobre_dependencia_confere_o_guia_instalado(self):
+        """O agente leu o guia e mesmo assim sugeriu o que ele lista como erro: a regra pede a
+        comparação e a citação, não só a leitura."""
+        t = (REF / "per-file-agent.md").read_text(encoding="utf-8")
+        escopo = t.split("## Scope", 1)[1].split("\n## ", 1)[0]
+        regra = [l for l in escopo.splitlines() if l.startswith("- A suggestion that changes how")]
+        self.assertEqual(len(regra), 1)
+        for trecho in ("a dependency's component is checked against that component's guide, when the installed package ships one",
+                       "Hooks, other APIs and packages that ship only a README are outside this rule",
+                       "compare the suggestion with its common-mistakes section",
+                       "quote in the Description the sentence that allows the use",
+                       "listed there as a mistake is never made a suggestion",
+                       "With no such sentence, the finding says `needs reproduction`"):
+            self.assertIn(trecho, regra[0])
+
     def test_agente_por_arquivo_pede_o_tipo(self):
         t = (REF / "per-file-agent.md").read_text(encoding="utf-8")
         for trecho in ("Kind: behavior — contradicted by {file}:{line}",

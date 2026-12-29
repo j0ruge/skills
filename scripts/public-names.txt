@@ -17,6 +17,7 @@ claude code
 claude-code
 code
 codex
+commits
 container
 dashboard
 design
@@ -33,6 +34,7 @@ flow
 forms
 frontend
 gate
+git
 gpui
 hermes
 http2
@@ -73,6 +75,7 @@ relatorio
 report
 report pdf
 reversa
+review
 rust
 rust_gpui
 sales
