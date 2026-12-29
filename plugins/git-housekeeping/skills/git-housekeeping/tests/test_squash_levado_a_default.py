@@ -3,6 +3,9 @@
 A base do PR diz onde ele foi mergeado, e não onde o código está. Com a default `staging`, um squash
 na `main` que a `main` levou à `staging` saía como "não na staging", sem que ninguém o medisse (medido
 em 2026-12-21). Quem mede é a ancestralidade do `mergeCommit` que o gh devolve.
+
+A promoção é o caso inverso: a branch nasce num commit da default e o PR dela vai para outra base. O
+merge fica fora da default, a ponta não, e o relatório dizia "nunca usada" (medido em 2026-12-29).
 """
 import os
 import sys
@@ -19,7 +22,7 @@ from fixture import Fixture  # noqa: E402
 
 
 class SquashLevadoADefaultTest(unittest.TestCase):
-    """Default `staging`; quatro PRs na `main`, três deles levados à `staging` por merge da `main`."""
+    """Default `staging`; quatro PRs na `main`, três deles levados à `staging` por merge da `main`; e promoções."""
 
     @classmethod
     def setUpClass(cls):
@@ -46,6 +49,16 @@ class SquashLevadoADefaultTest(unittest.TestCase):
         fx.git(fx.clone, "switch", "-q", "main")
         fx.branch("feat/so-na-main")
         fx.merge("feat/so-na-main", how="squash")
+        # Estas nascem na ponta da staging; só as duas primeiras são a cabeça de um PR deste repo.
+        cls.promovida = fx.git(fx.clone, "rev-parse", "staging")
+        for name in ("feat/por-squash", "feat/por-merge", "feat/nunca-usada", "feat/de-fork", "feat/outra-ponta"):
+            fx.git(fx.clone, "branch", "-q", name, "staging")
+            fx.git(fx.clone, "push", "-q", "-u", "origin", name)
+        fx.merge("feat/por-squash", how="squash")
+        fx.merge("feat/por-merge")
+        cls.merges = [p["mergeCommit"]["oid"] for p in fx.prs["merged"][-2:]]
+        fx.add_pr("merged", "feat/de-fork", cls.promovida, cross=True)
+        fx.add_pr("merged", "feat/outra-ponta", cls.ponta)
         with mock.patch.dict(os.environ, fx.env()):
             cls.items = hk.classify(hk.load_facts(fx.clone))
 
@@ -81,6 +94,22 @@ class SquashLevadoADefaultTest(unittest.TestCase):
     def test_sem_o_commit_do_merge_nao_afirma_a_ausencia(self):
         """Sem o `mergeCommit`, o relatório diz que não conferiu, e não que falta na default."""
         self.assertAmbas("feat/sem-commit", "unproven", "não conferido")
+
+    def test_a_testemunha_da_promocao(self):
+        """O commit do merge não está na default, e a ponta está."""
+        for oid in self.merges:
+            self.assertFalse(hk.is_ancestor(self.fx.clone, oid, "origin/staging"))
+        self.assertTrue(hk.is_ancestor(self.fx.clone, self.promovida, "origin/staging"))
+
+    def test_a_ponta_do_pr_ja_na_default_sai(self):
+        """Por squash e por merge commit, o motivo diz o PR e onde a ponta está."""
+        for name in ("feat/por-squash", "feat/por-merge"):
+            self.assertAmbas(name, "delete", "mergeado na main com esta ponta, que já está na staging")
+
+    def test_na_default_sem_pr_com_esta_ponta_fica(self):
+        """A nunca usada, a homônima do PR de um fork e a do PR com outra ponta seguem sem prova."""
+        for name in ("feat/nunca-usada", "feat/de-fork", "feat/outra-ponta"):
+            self.assertAmbas(name, "unproven", "nunca usada")
 
 
 if __name__ == "__main__":

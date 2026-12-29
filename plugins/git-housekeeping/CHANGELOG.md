@@ -1,5 +1,21 @@
 # Changelog — `git-housekeeping`
 
+## [0.13.1] — 2026-12-29
+
+### A cabeça de um PR mergeado noutra branch sai quando a ponta já está na default
+
+Nasceu da limpeza de um repo com branches de promoção. A branch nascia num commit da default, o PR dela
+ia para a `staging`, e o commit do merge ficava fora da default. O relatório a deixava em `NÃO PROVADO`
+como "branch nunca usada, ou fast-forward sem PR", embora ela fosse a cabeça exata de um PR mergeado.
+
+- **O quê:** com a ponta na default, o PR mergeado em qualquer base prova a branch, local e remota, se a
+  ponta é a do PR. O motivo diz a base do PR e que a ponta já está na default.
+- **Por quê assim:** a ponta está na default, e apagar a branch não perde commit. A nunca usada, a
+  homônima do PR de um fork e a que tem outra ponta continuam sem prova. Se a ponta andou depois do
+  PR e segue na default, o motivo ainda diz "sem PR": esta versão não muda esse caso.
+- **Teste:** três casos novos em `tests/test_squash_levado_a_default.py`. O da ponta do PR falhou sem a
+  correção e passa com ela, com os mutantes da correção mortos.
+
 ## [0.13.0] — 2026-12-24
 
 - Protege worktrees com processos visíveis no Windows via psutil e preserva registros Linux ao analisar pelo Windows.

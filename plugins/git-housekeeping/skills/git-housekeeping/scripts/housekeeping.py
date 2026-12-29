@@ -541,6 +541,11 @@ def merge_proof(facts: Facts, remote_name: str, tip: str) -> tuple:
             via = "" if p.base == d else f", e o commit do merge ({p.merge_oid[:7]}) está na {d}"
             return "delete", f"PR #{p.number} mergeado na {p.base} com esta ponta{via}", f"pr#{p.number}"
     if in_default:
+        # O merge ficou noutra branch, mas a ponta já está na default: apagar não perde commit.
+        for p in prs:
+            if p.head_oid == tip:
+                return ("delete", f"PR #{p.number} mergeado na {p.base} com esta ponta, que já está na {d}",
+                        f"pr#{p.number}")
         return "unproven", f"a ponta é um commit da {d}: branch nunca usada, ou fast-forward sem PR", ""
     if landed:
         p = landed[0]

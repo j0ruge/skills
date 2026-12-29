@@ -2,7 +2,7 @@
 name: git-housekeeping
 description: "Safely deletes merged git branches (local and remote) and their worktrees, and clears session scratch folders (old handoffs, temp dirs). A read-only scan proves each merge and each folder's other copy; only the approved plan runs, with sha leases, a quarantine and confirmations. Triggers — merged branches, branch cleanup, stale worktrees, git housekeeping, prune branches, old handoffs, scratch folders."
 metadata:
-  version: 0.13.0
+  version: 0.13.1
 ---
 
 # git-housekeeping
@@ -171,7 +171,7 @@ fora mesmo assim, rode o `analyze.py` de novo e mostre o motivo novo antes.
 | Motivo no relatório | O que quer dizer | O que o usuário pode fazer |
 |---|---|---|
 | `a ponta andou depois do merge: N commit(s) depois` | Há commit na branch que não está na default. | Abrir PR com o que sobrou, ou decidir que é descartável. |
-| `PR #N mergeado na staging, não na main (o commit do merge, <sha>, não está nela)` | O merge foi noutra branch, e o commit dele não é ancestral da default. Quando é, a branch sai. | Esperar a promoção para a default. Se ela foi por squash, o sha mudou: conferir o conteúdo. |
+| `PR #N mergeado na staging, não na main (o commit do merge, <sha>, não está nela)` | O merge foi noutra branch, e nem o commit dele nem a ponta estão na default. Com a ponta do PR, basta um deles estar nela para a branch sair. | Esperar a promoção para a default. Se ela foi por squash, o sha mudou: conferir o conteúdo. |
 | `a ponta é um commit da main: branch nunca usada, ou fast-forward sem PR` | Não dá para distinguir branch recém-criada de merge fast-forward. Na branch local, o reflog distingue: com commits feitos nela, todos na main (ou iguais por patch-id), ela sai; aqui chega a nunca usada. | Apagar à mão, se ele souber qual é. |
 | `a ponta é um commit da main, mas o reflog guarda N commit(s) … sem igual por patch-id (…)` | Um amend, reset ou rebase deixou para trás um commit cujo conteúdo não está na main. O motivo dá os shas. | Comparar o antigo com o publicado (o commit de mesmo assunto na main, ou a ponta da branch), na raiz do repo: `git diff <sha> <publicado> -- $(git diff-tree --no-commit-id --name-only -r <sha>)`. A linha `-` que o `git show <sha>` acrescenta é o que falta na main; a `+` pode vir de outro commit, e por isso o `--stat` não basta. Se o que falta é descartável, apagar à mão. |
 | `sem prova por PR (...)` | Sem `gh` (ou remoto fora do GitHub), o squash não se prova. | `gh auth login` e analisar de novo. |
