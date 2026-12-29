@@ -326,23 +326,37 @@ def has_commit(repo, sha: str) -> bool:
 
 
 def dir_kb(path) -> int:
-    """KiB ocupados por uma pasta, sem seguir symlink: o que o `du -sk` diria, sem depender dele."""
-    return conta_pasta(path)[1]
+    """KiB que apagar a pasta libera, sem seguir symlink: só o arquivo com todos os nomes dentro dela.
+
+    O hardlink para fora (o node_modules ligado ao cache do gerenciador de pacotes) perde um nome, e o
+    espaço fica. shortcut: o arquivo ligado só entre dois worktrees que saem juntos não conta em
+    nenhum; somar os inodes do plano inteiro se o número sair baixo demais.
+    """
+    return sum(size for names, links, size in _inodes(path) if names >= links) // 1024
 
 
 def conta_pasta(path) -> tuple:
-    """(arquivos, KiB) de uma pasta, sem seguir symlink; os KiB são os do `dir_kb`."""
-    count = total = 0
+    """(arquivos, KiB) do que a pasta guarda, sem seguir symlink; o hardlink para fora também conta."""
+    inodes = _inodes(path)
+    return sum(names for names, _, _ in inodes), sum(size for _, _, size in inodes) // 1024
+
+
+def _inodes(path) -> list:
+    """[nomes vistos na pasta, links do inode, bytes em disco] de cada arquivo, uma vez por inode."""
+    out = {}
     for root, _dirs, files in os.walk(path):
         for name in files:
+            full = os.path.join(root, name)
             try:
-                st = os.lstat(os.path.join(root, name))
+                st = os.lstat(full)
             except OSError:
                 continue
-            count += 1
             blocks = getattr(st, "st_blocks", None)
-            total += blocks * 512 if blocks is not None else st.st_size
-    return count, total // 1024
+            size = blocks * 512 if blocks is not None else st.st_size
+            # Sem hardlink, a chave é o caminho: há sistema de arquivos que não dá um st_ino único.
+            key = (st.st_dev, st.st_ino) if st.st_nlink > 1 else full
+            out.setdefault(key, [0, st.st_nlink, size])[0] += 1
+    return list(out.values())
 
 
 def regeneravel(path) -> bool:

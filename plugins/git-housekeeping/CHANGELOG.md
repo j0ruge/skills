@@ -1,5 +1,22 @@
 # Changelog — `git-housekeeping`
 
+## [0.13.2] — 2026-12-29
+
+### O disco prometido não conta o arquivo com hardlink para fora do worktree
+
+Nasceu de limpezas em que o relatório prometeu cerca do dobro do disco que saiu. O gerenciador de
+pacotes ligava os arquivos do `node_modules` ao cache global por hardlink, e apagar o worktree tirava só
+um dos nomes. Num worktree recém-instalado, a soma antiga deu 1403 MB, e só 576 MB sairiam com ele.
+
+- **O quê:** o tamanho do worktree que sai soma cada inode uma vez, e só quando todos os nomes dele estão
+  dentro da pasta. O tamanho da pasta `sem outra cópia` continua sendo o do que ela guarda, com o
+  hardlink para fora, e também conta cada inode uma vez.
+- **Por quê assim:** o relatório usa os dois números para perguntas diferentes: quanto o disco ganha e
+  quanto a pasta guarda. O arquivo ligado só entre dois worktrees que saem juntos não conta em nenhum
+  dos dois: o número erra para menos.
+- **Teste:** `tests/test_disco_com_hardlink.py`. Dois dos três casos falharam sem a correção, e os
+  mutantes dela morrem.
+
 ## [0.13.1] — 2026-12-29
 
 ### A cabeça de um PR mergeado noutra branch sai quando a ponta já está na default

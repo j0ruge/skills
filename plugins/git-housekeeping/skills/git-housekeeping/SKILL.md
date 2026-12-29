@@ -2,7 +2,7 @@
 name: git-housekeeping
 description: "Safely deletes merged git branches (local and remote) and their worktrees, and clears session scratch folders (old handoffs, temp dirs). A read-only scan proves each merge and each folder's other copy; only the approved plan runs, with sha leases, a quarantine and confirmations. Triggers — merged branches, branch cleanup, stale worktrees, git housekeeping, prune branches, old handoffs, scratch folders."
 metadata:
-  version: 0.13.1
+  version: 0.13.2
 ---
 
 # git-housekeeping
@@ -70,9 +70,10 @@ foram medidos no git 2.43.0 em 2026-10-20, num repo descartável.
 
 Diga ao usuário antes de prometer disco: **apagar uma branch libera quase nada.** A ref tem bytes, e
 os objetos só saem com `gc` depois que o reflog expira. O espaço sai dos **worktrees** que vão
-embora, com tudo o que tinham dentro. O relatório mostra os dois números separados. A pasta de
-rascunho que sai vai para a quarentena, e o disco só libera no `--purge`. O mesmo vale para os
-ignorados `sem outra cópia` do worktree que sai.
+embora, menos o arquivo com hardlink para fora deles (o `node_modules` ligado ao cache do gerenciador
+de pacotes), que o relatório não soma. Ele mostra os dois números separados. A pasta de rascunho que sai
+vai para a quarentena, e o disco só libera no `--purge`. O mesmo vale para os ignorados
+`sem outra cópia` do worktree que sai.
 
 ## Os scripts
 
