@@ -20,6 +20,7 @@ This file collects working SPA wiring recipes that the upstream `react-oidc-cont
   - [Validation](#validation-1)
   - [Why all three layers, not just one](#why-all-three-layers-not-just-one)
 - [Recipe — Renew without unmounting the screen](#recipe--renew-without-unmounting-the-screen)
+- [Recipe — Renewal refused with `invalid_scope`](#recipe--renewal-refused-with-invalid_scope)
 - [Recipe — E2E browser tests (Playwright) against self-signed Zitadel](#recipe--e2e-browser-tests-playwright-against-self-signed-zitadel)
   - [When to use](#when-to-use-1)
   - [Why the obvious thing fails](#why-the-obvious-thing-fails-1)
@@ -414,6 +415,37 @@ isLoading: oidc.isLoading && !oidc.isAuthenticated,
 Fix it in the wrapper, not in each guard. A component that reads the library's `useAuth()` directly still sees the raw flag, so grep for those.
 
 **Validation:** render a guarded page with an input, type in it, switch the mocked hook to `isLoading: true, isAuthenticated: true`, and assert that the text is still there. Read in the source of `react-oidc-context` 3.3.1 on 2026-12-30.
+
+---
+
+## Recipe — Renewal refused with `invalid_scope`
+
+**Symptom:** login works and the roles arrive, but every refresh answers `400 {"error":"invalid_scope"}`. With the default 12h token nobody notices: the person just logs in again the next day.
+
+**Cause:** the SPA asks for `urn:zitadel:iam:org:project:roles`. That string is a **claim** name, not a scope Zitadel grants: `/authorize` accepts it without a warning, and the token response carries no `scope` field to show it was dropped. `oidc-client-ts` then repeats the requested scopes on refresh, and Zitadel refuses that one (the refusal is measured; that it was dropped at login is the reading that fits it).
+
+Measured on v4.15.0 on 2026-12-30, `grant_type=refresh_token`, the third row in a session whose login asked for those scopes:
+
+| Scopes sent on refresh | Answer |
+|---|---|
+| `openid profile email offline_access` + `urn:zitadel:iam:org:project:roles` | `400 invalid_scope` |
+| the same without it, or no `scope` at all | `200`, roles claim still in the access and ID tokens |
+| the same + `urn:zitadel:iam:org:projects:roles` (plural) + `urn:zitadel:iam:org:project:id:<id>:aud` | `200` |
+
+The roles come from the project's and the app's role assertion flags, not from this scope.
+
+**Fix:** drop the scope from the configuration. Where the app still wants it at login, keep it out of the refresh:
+
+```ts
+refreshTokenAllowedScope: scope
+  .split(/\s+/)
+  .filter((item) => item !== "urn:zitadel:iam:org:project:roles")
+  .join(" "),
+```
+
+Sessions already stored in the browser are fixed too, because the library filters at refresh time.
+
+**Validation:** a mocked IdP hides this defect, so prove it against a real one. Log in, set `expires_at` of the `oidc.user:*` entry in `sessionStorage` to 70 seconds ahead, reload, and wait for the `/oauth/v2/token` answer: it must be `200`, and the roles must still be in the new token.
 
 ---
 

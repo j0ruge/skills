@@ -1,5 +1,14 @@
 # Changelog — zitadel-idp
 
+## [0.28.5] — 2026-12-30
+
+### Added
+
+- **A renovação recusada com `invalid_scope`** (receita em `spa-recipes.md`, linha em `token-validation.md`, rota no
+  `SKILL.md`). **O quê**: `urn:zitadel:iam:org:project:roles` é nome de claim; o login o aceita calado, e a renovação que o
+  repete leva 400. **Por quê**: dois produtos estavam assim, e nenhum teste via, porque todos simulavam o provedor. Só o
+  login real em staging mostrou. Os papéis vêm sem esse escopo.
+
 ## [0.28.4] — 2026-12-30
 
 ### Fixed

@@ -1,7 +1,7 @@
 ---
 name: zitadel-idp
 metadata:
-  version: 0.28.4
+  version: 0.28.5
 description: "Self-hosted Zitadel v4 OIDC field guide — a numbered quirk catalogue, working docker-compose and an idempotent TypeScript bootstrap. High-friction traps: FirstInstance env placement, JWT/JWKS over self-signed HTTPS, `--tlsMode external` and the console's mixed-content `Failed to fetch`, v2.66→v4, API v1→v2, silent-renew, 401 storms, UI language from the `locale` claim. Triggers — zitadel, oidc self-hosted, JWKS, masterkey, v2.66→v4, tlsMode external, pre-cutover check, locale claim."
 ---
 
@@ -41,7 +41,7 @@ If you are merely calling a pre-existing Zitadel deployment from your code, you 
 | When creating Org/Project/Roles/App programmatically | `references/api-cheatsheet.md` + copy `assets/bootstrap-zitadel.ts` (the idempotent template) |
 | When validating Zitadel JWT in Node | `references/token-validation.md` |
 | When mapping domain `tenantId` to Zitadel `orgId` | `references/tenant-org-mapping.md` |
-| When wiring an SPA (React + `react-oidc-context`) — boot-time silent renew, F5 retention, logout flow | `references/spa-recipes.md` |
+| When wiring an SPA (React + `react-oidc-context`) — boot-time silent renew, `invalid_scope`, F5 retention, logout flow | `references/spa-recipes.md` |
 | When applying org branding to the hosted Login UI v1 (logo, colors, custom texts) | `references/branding.md` |
 | When planning a v2.66.x → v4.x upgrade (pre-flight, snapshot, login UI v2 container, validation, rollback) | `references/migration-v2-to-v4.md` |
 | When refactoring callers from Management API v1 to v2 (Connect protocol, payload diffs, idempotence patterns) | `references/api-v1-to-v2-mapping.md` |
