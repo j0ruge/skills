@@ -1,5 +1,23 @@
 # Changelog — zitadel-idp
 
+## [0.28.2] — 2026-12-29
+
+### Fixed
+
+- **Como liberar a conta bloqueada pelo lockout** (Quirk 58, no `SKILL.md` e em `quirks.md`). **O quê**: quem libera é o
+  `UserService/UnlockUser`; o `SetPassword` do administrador responde `200` e a conta segue `USER_STATE_LOCKED`. Em conta
+  não bloqueada, o `UnlockUser` responde `400 COMMAND-olb9vb0oca`. **Por quê**: o quirk descrevia o bloqueio e não dizia
+  a saída, e a saída intuitiva parece ter dado certo. Sintoma que teria evitado: senha trocada com `200` e a pessoa
+  ainda recusada com `SESSION-Gj4ko`.
+- **O ID do no-op não é sempre `COMMAND-1m88i`** (Quirk 20, `api-cheatsheet.md` e `api-v1-to-v2-mapping.md` §5). **O quê**:
+  duas frases estendiam o `COMMAND-1m88i` às policies e a todo `Update*`. A lockout policy da instância responde
+  `INSTANCE-0psjF`. Entrou a receita dela em `api-cheatsheet.md` §"Instance lockout policy": leitura e escrita em caminhos
+  diferentes, e o `PUT` que apaga o `maxOtpAttempts` omitido. Os IDs das policies de login e de complexidade de senha
+  foram lidos no código da v4.15.0, não medidos. **Por quê**: um bootstrap que só trata `COMMAND-1m88i` para na
+  segunda corrida.
+
+Medido em 2026-12-29 num Zitadel v4.15.0 descartável.
+
 ## [0.28.1] — 2026-12-22
 
 ### Fixed

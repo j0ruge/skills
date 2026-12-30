@@ -304,7 +304,7 @@ v1 and v2 imply different idempotence styles. v1 was search-then-create; v2 pref
 |---|---|---|
 | **Resources with stable name** (org "ACME", project "ERP-Acme") | `POST /resource/_search` filtered by name; if 0 hits → `POST /resource` | Same — search first, then create. v2 lets you pass an `organizationId` you generated, but for human-readable resources the name-search pattern is still common. |
 | **Resources with deterministic ID** (users by UUIDv4, project apps by deterministic UUID) | Couldn't supply own ID — Zitadel generated it; you read it back. | Supply your own `userId` / `applicationId` in the body. Duplicate ID returns `ALREADY_EXISTS` error code; treat as success. **No round-trip required.** |
-| **Update-or-create idempotent PUT** | `PUT /resource/{id}` — Zitadel returns `400 COMMAND-1m88i "No changes"` when body matches state (Quirk 14). | Same `COMMAND-1m88i` returns from `Update*` methods. Catch and treat as no-op. The error code is preserved across v1/v2. |
+| **Update-or-create idempotent PUT** | `PUT …/oidc_config` — Zitadel returns `400 COMMAND-1m88i "No changes"` when body matches state (Quirk 14). Other endpoints use their own ID (Quirk 20). | `UpdateApplication` keeps the same `COMMAND-1m88i`. Catch and treat as no-op. |
 
 **`AlreadyExists` matcher needs to also catch `AlreadyExisting` (with `ing`).** Zitadel v4 sometimes uses the gerund form in error IDs — observed cases include `Errors.Project.App.AlreadyExisting` (when re-running CreateApplication with a name that already exists in the project) and `Errors.User.AlreadyExisting`. A naive substring matcher that checks only `'AlreadyExists'` will miss these and bubble the error to the bootstrap as a fatal. Cover both:
 

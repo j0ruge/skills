@@ -42,6 +42,7 @@ See `tenant-org-mapping.md` for why this distinction matters.
 - [Login policy tweaks (instance-wide UX)](#login-policy-tweaks-instance-wide-ux)
   - [`mfaInitSkipLifetime: "0s"` — disable the MFA setup re-prompt](#mfainitskiplifetime-0s--disable-the-mfa-setup-re-prompt)
   - [`loginV2.required: false` — use the bundled Login UI v1](#loginv2required-false--use-the-bundled-login-ui-v1)
+  - [Instance lockout policy — lock after N wrong passwords](#instance-lockout-policy--lock-after-n-wrong-passwords)
 - [User grants (assign / revoke project roles)](#user-grants-assign--revoke-project-roles)
   - [Read-only PAT: a backend that only reads grants](#read-only-pat-a-backend-that-only-reads-grants)
 - [Change an existing user's language](#change-an-existing-users-language)
@@ -285,7 +286,7 @@ x-zitadel-orgid: ${orgId}
   }
   ```
 
-  Without this guard, every second run of `bootstrap-zitadel.ts` halts with a misleading 400. The same `COMMAND-1m88i` pattern shows up on other "update" endpoints (login policy, password policy, SMTP) — the same try/catch idiom applies.
+  Without this guard, every second run of `bootstrap-zitadel.ts` halts with a misleading 400. The try/catch idiom carries over to the policy endpoints, but **the ID does not**: each policy has its own no-op ID, so a catch for `COMMAND-1m88i` alone rethrows them. The instance lockout policy answers `INSTANCE-0psjF` (measured, §"Instance lockout policy"); the instance login and password complexity policies answer `INSTANCE-5M9vdd` and `INSTANCE-9jlsf` (read in `internal/command/instance_policy_*.go` at `v4.15.0`, not measured).
 
 **SPA tip**: pass the user's email as `extraQueryParams.login_hint` on `signinRedirect` — Zitadel uses it to pre-fill (or skip) the username step, eliminating the "type your email twice" UX. Library-specific:
 
@@ -559,7 +560,7 @@ The PAT under `<volume>/admin.pat` also rotates on reset — anything that reads
 
 ## Login policy tweaks (instance-wide UX)
 
-Two flags you'll likely want to override from defaults:
+Settings you'll likely want to override from defaults:
 
 ### `mfaInitSkipLifetime: "0s"` — disable the MFA setup re-prompt
 
@@ -586,6 +587,27 @@ curl -sS -X PUT "http://<external-domain>/v2/features/instance" \
   -H "Authorization: Bearer $PAT" -H 'Content-Type: application/json' \
   -d '{"loginV2":{"required":false}}'
 ```
+
+### Instance lockout policy — lock after N wrong passwords
+
+Read and write use **different paths**: `GET /admin/v1/policies/lockout`, `PUT /admin/v1/policies/password/lockout`. Swapping them answers `405`. Two more traps in the `PUT`:
+
+- Repeating the current values answers `400 Errors.Instance.LockoutPolicy.NotChanged (INSTANCE-0psjF)`, not Quirk 14's `COMMAND-1m88i`. Compare first and write only on a difference.
+- It replaces both counters: a body with only `maxPasswordAttempts` erased a stored `maxOtpAttempts`. Send the two.
+
+In the response the counters are strings, and a counter that is `0` is absent.
+
+```bash
+PAT=$(cat <volume>/admin.pat); API=http://<external-domain>; WANT=5
+CUR=$(curl -fsS "$API/admin/v1/policies/lockout" -H "Authorization: Bearer $PAT") || exit 1
+if [ "$(jq -r '.policy.maxPasswordAttempts // "0"' <<<"$CUR")" != "$WANT" ]; then
+  jq --argjson n "$WANT" '{maxPasswordAttempts: $n, maxOtpAttempts: (.policy.maxOtpAttempts // "0" | tonumber)}' <<<"$CUR" \
+    | curl -fsS -X PUT "$API/admin/v1/policies/password/lockout" \
+        -H "Authorization: Bearer $PAT" -H 'Content-Type: application/json' -d @-
+fi
+```
+
+Measured 2026-12-29 on v4.15.0. An org with its own lockout policy does not follow this one; to free an account it locked, see Quirk 58.
 
 ---
 

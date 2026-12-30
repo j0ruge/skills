@@ -1,7 +1,7 @@
 ---
 name: zitadel-idp
 metadata:
-  version: 0.28.1
+  version: 0.28.2
 description: "Self-hosted Zitadel v4 OIDC field guide — a numbered quirk catalogue, working docker-compose and an idempotent TypeScript bootstrap. High-friction traps: FirstInstance env placement, JWT/JWKS over self-signed HTTPS, `--tlsMode external` and the console's mixed-content `Failed to fetch`, v2.66→v4, API v1→v2, silent-renew, 401 storms, UI language from the `locale` claim. Triggers — zitadel, oidc self-hosted, JWKS, masterkey, v2.66→v4, tlsMode external, pre-cutover check, locale claim."
 ---
 
@@ -79,7 +79,7 @@ These bite first-time Zitadel integrators consistently. One line per quirk; the 
 17. F5 with `InMemoryWebStorage` needs a boot-time `signinSilent`, guarded against re-mounting inside the `/silent-renew` iframe.
 18. `post_logout_redirect_uri` is byte-matched like `redirect_uri` (`post_logout_redirect_uri invalid`).
 19. Org branding does not paint the Login UI unless the project sets `privateLabelingSetting` to enforce the owner's policy.
-20. The first label policy is a POST (a PUT answers `Org-0K9dq`), and a no-op re-run answers `Org-8nfSr`, not `COMMAND-1m88i`.
+20. The first label policy is a POST (a PUT answers `Org-0K9dq`), and a no-op re-run answers `Org-8nfSr`, not `COMMAND-1m88i`; each policy has its own no-op ID (instance lockout: `INSTANCE-0psjF`).
 21. In v4 the asset path is `/assets/v1/org/policy/label/...`; the old `orgs/me` path answers `405`.
 22. Login texts live at `/management/v1/text/login/{lang}` and accept short codes only (`pt-BR` → `LANG-lg4DP`).
 23. After a single-app → multi-app YAML refactor, env from `dev.sh` must win over the YAML (`redirect_uri is missing in the client configuration`).
@@ -117,7 +117,7 @@ These bite first-time Zitadel integrators consistently. One line per quirk; the 
 55. The v1 grants search obeys `x-zitadel-orgid`: with the user's org it finds nothing for a grant that lives in the org owning the project, and that empty result turns an update (PUT) into a duplicate create (POST).
 56. Right after a profile `PUT` answers `200`, `POST /v2/users` can still return the old value; poll before concluding the write was ignored, and do not repeat it.
 57. A PAT of an org member sees only its own orgs: `POST /v2/users` answers `200` with zero results for an account in another org, and creating it then duplicates the email (Quirk 54); probe with `/admin/v1/orgs/_search` first (`403 AUTH-5mWD2`).
-58. A wrong password through the Session API counts toward the lockout policy: past `maxPasswordAttempts` the account is `USER_STATE_LOCKED`, and even the right password then answers `Errors.User.NotActive (SESSION-Gj4ko)`.
+58. A wrong password through the Session API counts toward the lockout policy: past `maxPasswordAttempts` the account is `USER_STATE_LOCKED`, and even the right password then answers `Errors.User.NotActive (SESSION-Gj4ko)`; `UnlockUser` frees it, an admin password reset does not.
 59. The Console's "Add Human User" with an initial password has no "must change" option, so the account is born with `passwordChangeRequired: false`; for real people, create through the API with `password.changeRequired: true`.
 60. A batch with e-mails derived from names creates a second account for anyone who already had one under another spelling; the exact e-mail search cannot see it, and a census by name stem in the projections can.
 61. The projection-suffix discovery can return two generations (`users13` next to `users14`), and the older one is frozen since the upgrade; `projections.current_states` says which one is live.
