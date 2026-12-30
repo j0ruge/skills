@@ -1,5 +1,15 @@
 # Changelog — zitadel-idp
 
+## [0.28.4] — 2026-12-30
+
+### Fixed
+
+- **Reusar o refresh token não revoga a sessão** (Quirk 37, no `SKILL.md`, em `quirks.md`, `spa-recipes.md` e
+  `troubleshooting.md`). **O quê**: a skill dizia que o Zitadel revoga a sessão inteira quando o mesmo refresh token é
+  usado duas vezes. Medido num v4.15.0 descartável: a segunda troca é recusada (`RefreshTokenInvalid`), e os tokens da
+  primeira continuam valendo. **Por quê**: a frase mandava procurar no IdP uma queda que quem faz é a SPA, ao ler a
+  recusa como sessão encerrada. As três camadas da receita seguem certas; o motivo delas mudou.
+
 ## [0.28.3] — 2026-12-30
 
 ### Fixed

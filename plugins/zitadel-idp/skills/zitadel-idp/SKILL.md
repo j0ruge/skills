@@ -1,7 +1,7 @@
 ---
 name: zitadel-idp
 metadata:
-  version: 0.28.3
+  version: 0.28.4
 description: "Self-hosted Zitadel v4 OIDC field guide — a numbered quirk catalogue, working docker-compose and an idempotent TypeScript bootstrap. High-friction traps: FirstInstance env placement, JWT/JWKS over self-signed HTTPS, `--tlsMode external` and the console's mixed-content `Failed to fetch`, v2.66→v4, API v1→v2, silent-renew, 401 storms, UI language from the `locale` claim. Triggers — zitadel, oidc self-hosted, JWKS, masterkey, v2.66→v4, tlsMode external, pre-cutover check, locale claim."
 ---
 
@@ -97,7 +97,7 @@ These bite first-time Zitadel integrators consistently. One line per quirk; the 
 34. `userLoginMustBeDomain=true` stamps loginNames on existing users, and turning it off does not undo it.
 35. The Console leaves "Email verified" unchecked, so the first login waits for an SMTP code that may never arrive.
 36. A JWT validator on the IdP's host needs `extra_hosts: idp.<domain>:host-gateway` (401 storm ~10 min after restart).
-37. The 401 → silent-renew → refresh-token reuse → session-revoke cascade needs three layers: dedupe in `ApiClient`, no retry on 401, a guarded redirect listener.
+37. The 401 → silent-renew → refresh-token reuse → lost-session cascade (the reuse is refused, not punished) needs three layers: dedupe in `ApiClient`, no retry on 401, a guarded redirect listener.
 38. CI bind-mount perms make `ZITADEL_FIRSTINSTANCE_PATPATH` fail with EACCES, which cascades into `unique_constraints_pkey` (not Quirk 28).
 39. The default password policy needs four character classes; `openssl rand -hex` fails with `COMMAND-VoaRj`.
 40. `zitadel-login` takes 90 s or more to go healthy on small CI runners; scope `up --wait`.

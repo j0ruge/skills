@@ -333,7 +333,7 @@ Pior ainda em projetos de dev de longa duração: cada sessão que termina sem `
 
 **Symptom**: Right after every backend restart, authenticated requests work fine for ~10 minutes. Then, abruptly, *every* `/api` call starts returning `401`. The dashboard, queries, mutations — all of them. Logging out and back in produces a fresh JWT but the new token also fails immediately. Nothing changed about the request shape, the token signature, or the `aud`/`iss`/`exp` — they all still verify by hand. The pattern is **time-correlated to the backend's uptime**, not to anything the user did.
 
-If you let the symptom continue, the SPA's silent-renew machinery starts firing repeatedly, eventually triggering Zitadel's RT reuse detection — which **revokes the entire session**. After that point, even fresh logins die instantly because the new tokens are issued under a session Zitadel just marked as compromised. The error cascade looks like 401-storm-revokes-session (see Recipe in `spa-recipes.md`), but the actual root cause is upstream.
+If you let the symptom continue, the SPA's silent-renew machinery starts firing repeatedly, and callers that send the same refresh token twice get a refusal (`400 RefreshTokenInvalid`, Quirk 37), which the SPA reads as a lost session. Even fresh logins fail instantly, because the backend still can't validate any token. The error cascade looks like 401-storm-revokes-session (see Recipe in `spa-recipes.md`), but the actual root cause is upstream.
 
 **Cause — Backend container can't reach the JWKS endpoint after the cache TTL expires (Quirk 36)**
 

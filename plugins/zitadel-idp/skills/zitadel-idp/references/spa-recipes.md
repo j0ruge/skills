@@ -212,11 +212,13 @@ Run with `E2E_LIVE=1` against the live stack — pure-mock specs can't exercise 
 
 ### What problem this solves
 
-Zitadel has refresh-token rotation with reuse detection enabled by default — the moment two requests use the same RT, Zitadel **revokes the entire session**, invalidating every AT and RT issued under it. Re-login creates a fresh session, but if the underlying root cause persists, a new storm revokes that too → infinite loop where the user can't stay logged in.
+Zitadel rotates the refresh token, and each one is good for one exchange. When two callers send the same RT, the second gets `400 Errors.OIDCSession.RefreshTokenInvalid`, the SPA reads that as "no session" and sends the user to login; if the root cause persists, it loops and the user can't stay logged in.
+
+The name of this recipe is older than the measurement: on v4.15.0 (2026-12-30) the reuse is **refused, and the session is not revoked**. The tokens from the first exchange kept working. So a user thrown out after a reuse was thrown out by the app, and the fix is in the app. A duplicated browser tab copies `sessionStorage`, RT included: the tab that renews second is the one that falls.
 
 Three independent races feed into this cascade:
 
-1. **Concurrent 401 retries**: a dashboard with N parallel queries that all 401 simultaneously each calls `signinSilent` → N RT uses → reuse detected.
+1. **Concurrent 401 retries**: a dashboard with N parallel queries that all 401 simultaneously each calls `signinSilent` → N uses of one RT → all but one refused.
 2. **Expiring-event vs 401-retry race**: `addAccessTokenExpiring` fires ~60s before token expiry and calls `signinSilent` directly, while a request that already got 401 also calls `signinSilent` via the API client — two callers, same RT.
 3. **TanStack Query retry amplification**: a query that fails with 401 retries by default (3× in v5), and each retry hits the same 401 path because the user genuinely needs re-auth, not a retry. N queries × 3 retries = 4× amplification of the storm before the silent-renew machinery even gets started.
 
@@ -359,8 +361,8 @@ The `state.returnTo` shape must match what your `<AuthCallback>` reads — typic
 
 | Scenario | Before (only L1 in provider, no L2/L3) | After (all 3 layers) |
 |---|---|---|
-| Dashboard with 3 parallel queries 401 simultaneously | 3 silent renews → potentially 3 RT uses → revoke | 1 deduped renew, all 3 queries retry with the new token |
-| Expiring event fires while a 401-retry is in flight | 2 silent renews via different code paths → revoke | Same Promise, coalesces, 1 RT use |
+| Dashboard with 3 parallel queries 401 simultaneously | 3 silent renews → up to 3 uses of one RT → the losers log the user out | 1 deduped renew, all 3 queries retry with the new token |
+| Expiring event fires while a 401-retry is in flight | 2 silent renews via different code paths → the loser logs the user out | Same Promise, coalesces, 1 RT use |
 | Query 401s after silent renew already failed | Retries 3× by default → 3× amplifies the storm | Predicate returns false on 401 → query fails fast |
 | Silent renew fails (IdP down mid-flow), 401 from `/auth/callback` | `signinRedirect` loop | Guard early-returns; user sees the broken callback page once, can retry |
 | User navigates away, then re-auth | Lands on `/` after callback | Lands back on the original page via `state.returnTo` |
