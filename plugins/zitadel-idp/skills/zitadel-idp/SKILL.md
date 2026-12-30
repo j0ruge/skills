@@ -1,7 +1,7 @@
 ---
 name: zitadel-idp
 metadata:
-  version: 0.28.2
+  version: 0.28.3
 description: "Self-hosted Zitadel v4 OIDC field guide — a numbered quirk catalogue, working docker-compose and an idempotent TypeScript bootstrap. High-friction traps: FirstInstance env placement, JWT/JWKS over self-signed HTTPS, `--tlsMode external` and the console's mixed-content `Failed to fetch`, v2.66→v4, API v1→v2, silent-renew, 401 storms, UI language from the `locale` claim. Triggers — zitadel, oidc self-hosted, JWKS, masterkey, v2.66→v4, tlsMode external, pre-cutover check, locale claim."
 ---
 
@@ -55,6 +55,7 @@ If you are merely calling a pre-existing Zitadel deployment from your code, you 
 | When provisioning real people's accounts by script — which PAT, the password policy, proving the password without locking anyone out | `references/api-cheatsheet.md` §"Provision real accounts by script" + Quirks 57, 58, 59 and 63 |
 | When driving the SPA's UI language from the user's IdP language (`locale` claim) | `references/spa-recipes.md` §"Recipe — UI language from the IdP" |
 | When changing an existing user's language (`preferredLanguage`) | `references/api-cheatsheet.md` §"Change an existing user's language" |
+| When changing how long tokens live (per instance, not per app) | `references/api-cheatsheet.md` §"Token lifetimes" |
 
 ## Gotchas — the quirk index
 

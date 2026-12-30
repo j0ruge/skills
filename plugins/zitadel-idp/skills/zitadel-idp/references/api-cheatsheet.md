@@ -43,6 +43,7 @@ See `tenant-org-mapping.md` for why this distinction matters.
   - [`mfaInitSkipLifetime: "0s"` — disable the MFA setup re-prompt](#mfainitskiplifetime-0s--disable-the-mfa-setup-re-prompt)
   - [`loginV2.required: false` — use the bundled Login UI v1](#loginv2required-false--use-the-bundled-login-ui-v1)
   - [Instance lockout policy — lock after N wrong passwords](#instance-lockout-policy--lock-after-n-wrong-passwords)
+- [Token lifetimes (instance-wide)](#token-lifetimes-instance-wide)
 - [User grants (assign / revoke project roles)](#user-grants-assign--revoke-project-roles)
   - [Read-only PAT: a backend that only reads grants](#read-only-pat-a-backend-that-only-reads-grants)
 - [Change an existing user's language](#change-an-existing-users-language)
@@ -608,6 +609,30 @@ fi
 ```
 
 Measured 2026-12-29 on v4.15.0. An org with its own lockout policy does not follow this one; to free an account it locked, see Quirk 58.
+
+---
+
+## Token lifetimes (instance-wide)
+
+There is one set of lifetimes per instance, shared by **every** app on it; the OIDC app has no lifetime field. Defaults on v4.15.0: access and id token `43200s` (12h), refresh token idle `2592000s` (30 days) and absolute `7776000s` (90 days). `GET` and `PUT` use the same path, `/admin/v1/settings/oidc`, and need an instance-level PAT (`iam.read` / `iam.write`).
+
+- The `PUT` wants the **four** values: a body with only `accessTokenLifetime` answers `400 Errors.Invalid.Argument (INST-10sxks)` and changes nothing.
+- Repeating the current values answers `400 No changes (COMMAND-0pk2nu)`, one more ID that is not Quirk 14's. Compare first.
+- Only tokens issued after the change get the new lifetime; the ones already out live to their own `exp`.
+
+```bash
+PAT=$(cat <volume>/admin.pat); API=http://<external-domain>; WANT=900s
+CUR=$(curl -fsS "$API/admin/v1/settings/oidc" -H "Authorization: Bearer $PAT") || exit 1
+if [ "$(jq -r .settings.accessTokenLifetime <<<"$CUR")" != "$WANT" ]; then
+  jq --arg w "$WANT" '.settings | {accessTokenLifetime: $w, idTokenLifetime, refreshTokenIdleExpiration, refreshTokenExpiration}' <<<"$CUR" \
+    | curl -fsS -X PUT "$API/admin/v1/settings/oidc" \
+        -H "Authorization: Bearer $PAT" -H 'Content-Type: application/json' -d @-
+fi
+```
+
+**Before shortening it, check that every app on the instance renews its session**: `offline_access` in the scope, the refresh-token grant on the app, a renewal on expiry or `401`, and no screen that unmounts while it runs (`spa-recipes.md` §"Recipe — Renew without unmounting the screen"). With 12h tokens an app that never renews looks healthy, and the shorter lifetime logs its users out mid-task.
+
+Measured 2026-12-30 on a throwaway v4.15.0: after the `PUT` with `900s`, a new `client_credentials` token came with `expires_in: 899` (43199 before).
 
 ---
 

@@ -1,5 +1,21 @@
 # Changelog — zitadel-idp
 
+## [0.28.3] — 2026-12-30
+
+### Fixed
+
+- **O prazo do token é da instância, não do app** (`token-validation.md` §"Common pitfalls"). **O quê**: a skill mandava
+  aumentar um `accessTokenLifetime` "on the OIDC app (max 24h)", campo que não existe no app. **Por quê**: quem seguia a
+  linha procurava o campo no app errado, e quem o achava na instância não sabia que a mudança atinge todos os apps.
+
+### Added
+
+- **Receita "Token lifetimes (instance-wide)"** (`api-cheatsheet.md`, com rota no `SKILL.md`): leitura e escrita em
+  `/admin/v1/settings/oidc`, os quatro prazos obrigatórios (`INST-10sxks`), o no-op (`COMMAND-0pk2nu`) e o que conferir em
+  cada app antes de encurtar. Medido em 2026-12-30 num Zitadel v4.15.0 descartável.
+- **Receita "Renew without unmounting the screen"** (`spa-recipes.md`): o `signinSilent` liga o `isLoading`, a guarda de
+  rota desmonta a página e o formulário aberto se perde. Achado em dois produtos que copiavam o mesmo invólucro.
+
 ## [0.28.2] — 2026-12-29
 
 ### Fixed

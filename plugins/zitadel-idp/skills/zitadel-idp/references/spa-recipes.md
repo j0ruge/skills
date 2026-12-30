@@ -19,6 +19,7 @@ This file collects working SPA wiring recipes that the upstream `react-oidc-cont
   - [What this buys you](#what-this-buys-you-1)
   - [Validation](#validation-1)
   - [Why all three layers, not just one](#why-all-three-layers-not-just-one)
+- [Recipe — Renew without unmounting the screen](#recipe--renew-without-unmounting-the-screen)
 - [Recipe — E2E browser tests (Playwright) against self-signed Zitadel](#recipe--e2e-browser-tests-playwright-against-self-signed-zitadel)
   - [When to use](#when-to-use-1)
   - [Why the obvious thing fails](#why-the-obvious-thing-fails-1)
@@ -395,6 +396,24 @@ Each layer addresses a different race:
 - **L3 alone** (only the listener) is the catch-all when the other two failed; without L1 + L2, you reach L3 every storm and the user sees `/login` constantly.
 
 The three together make the SPA recover gracefully from a 401 storm whether the cause is transient (network blip), persistent (IdP misconfiguration — see quirk 36 about backend missing `extra_hosts` for the IdP), or downstream (session revoked by another tab).
+
+## Recipe — Renew without unmounting the screen
+
+**Symptom:** a form loses what the person typed at the moment the token renews, with no error and no redirect.
+
+**Cause:** `signinSilent()` from `react-oidc-context` sets `isLoading: true` while it runs, and `isAuthenticated` stays `true`. A route guard that starts with `if (isLoading) return <SessionResolving />` swaps the whole page for the placeholder and mounts it again afterwards, with empty state.
+
+**Fix:** where the app wraps the library's hook, loading means "I do not know yet who this is", not "a renewal is running":
+
+```ts
+isLoading: oidc.isLoading && !oidc.isAuthenticated,
+```
+
+Fix it in the wrapper, not in each guard. A component that reads the library's `useAuth()` directly still sees the raw flag, so grep for those.
+
+**Validation:** render a guarded page with an input, type in it, switch the mocked hook to `isLoading: true, isAuthenticated: true`, and assert that the text is still there. Read in the source of `react-oidc-context` 3.3.1 on 2026-12-30.
+
+---
 
 ## Recipe — E2E browser tests (Playwright) against self-signed Zitadel
 
