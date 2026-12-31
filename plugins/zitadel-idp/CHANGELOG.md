@@ -1,5 +1,17 @@
 # Changelog — zitadel-idp
 
+## [0.28.7] — 2026-12-31
+
+### Added
+
+- **O escopo para chamar a API do próprio Zitadel com o token da pessoa** (`token-validation.md` §"Calling Zitadel's own
+  API as the signed-in user", com a linha do `/auth/v1` em `api-cheatsheet.md` e o Quirk 63 em `quirks.md` apontando para
+  lá). **O quê**: trocar a própria senha ou a própria foto pelo app exige `urn:zitadel:iam:org:project:id:zitadel:aud`, de
+  preferência num token à parte. **Por quê**: a skill listava essas rotas sem dizer que token usar. Sintoma que teria
+  evitado: `401` com um token que o backend do app aceita, e que em `/auth/v1` vem como `AUTH-7fs1e`, sem citar o `aud`.
+
+Medido em 2026-12-31 num Zitadel v4.15.0 descartável, com token opaco e JWT.
+
 ## [0.28.6] — 2026-12-30
 
 ### Fixed

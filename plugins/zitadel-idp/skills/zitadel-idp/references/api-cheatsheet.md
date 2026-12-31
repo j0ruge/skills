@@ -61,7 +61,7 @@ Zitadel has been migrating from v1 (legacy, gRPC + REST gateway) to v2 (gRPC-Con
 |-------------|-------------|
 | `/admin/v1/...` | Instance-level operations (search orgs, configure SMTP, audit log retention). |
 | `/management/v1/...` | Most org-scoped operations: projects, roles, apps, users, grants. |
-| `/auth/v1/...` | Authenticated user's own resources (`/users/me`, change own password). |
+| `/auth/v1/...` | Authenticated user's own resources (`/users/me`, change own password). The app's everyday token gets `401` here: it needs one more scope, see `token-validation.md` §"Calling Zitadel's own API as the signed-in user". |
 | `/zitadel.<service>.v2.<Service>/<Method>` | v2 Connect-protocol RPCs. Use them when v1 forces you into awkward flows (notably `OrganizationService.AddOrganization` to create an org without a human admin). Same auth headers, same JSON content type. |
 | `/v2/...` | v2 REST transcoding. Some services expose this; coverage is uneven. When in doubt try the Connect path first. |
 

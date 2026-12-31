@@ -6,6 +6,7 @@ This reference covers validating Zitadel-issued access tokens in a backend. Exam
 
 - [Prerequisites at the Zitadel side](#prerequisites-at-the-zitadel-side)
 - [Required SPA scopes for the project audience](#required-spa-scopes-for-the-project-audience)
+  - [Calling Zitadel's own API as the signed-in user](#calling-zitadels-own-api-as-the-signed-in-user)
 - [Audience: project ID, not client ID](#audience-project-id-not-client-id)
 - [JWKS caching](#jwks-caching)
 - [Access token vs ID token — what's actually inside](#access-token-vs-id-token--whats-actually-inside)
@@ -58,6 +59,22 @@ VITE_OIDC_SCOPE=openid profile email urn:zitadel:iam:org:project:id:100000000000
 Without the `:aud` scope, `aud` only contains the `clientId` and your backend audience check fails 401 even though everything else is configured correctly. This is the single most common "the token looks fine but backend says 401" cause.
 
 If your SPA needs to be issued tokens for multiple projects (rare), repeat the scope for each projectId. The `aud` claim becomes an array.
+
+### Calling Zitadel's own API as the signed-in user
+
+When the app lets people change their own password (`PUT /auth/v1/users/me/password`) or photo (`POST /assets/v1/users/me/avatar`), Zitadel is the resource server, and its own project must be in `aud`. The app's everyday token only carries the app's audience, so Zitadel answers `401`. Request this literal scope (`zitadel` is a keyword, not a placeholder for an ID):
+
+```text
+urn:zitadel:iam:org:project:id:zitadel:aud
+```
+
+Any OIDC app may request it, with no app setting to change (`isScopeAllowed` in `internal/api/oidc/client_converter.go` at `v4.15.0`).
+
+The error names the audience on only one of the two paths. `/assets/v1` answers `invalid audience (APP-Zxfako)`; `/auth/v1` answers `Errors.Token.Invalid (AUTH-7fs1e)`, the same text a dead PAT gets (Quirk 63), although the token is valid for your backend.
+
+**Prefer a separate token for these calls**: requested when the person opens that screen and kept only in memory. With the scope in the everyday login, every token the app sends around also opens Zitadel's API as that person.
+
+Measured 2026-12-31 on a disposable v4.15.0, with opaque and JWT access tokens: without the scope, reading `/auth/v1/users/me`, changing the password and sending the photo all answered `401`; with it, all three answered `200`.
 
 ## Audience: project ID, not client ID
 
