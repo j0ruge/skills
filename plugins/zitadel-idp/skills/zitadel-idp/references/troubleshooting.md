@@ -260,13 +260,14 @@ A ordem é: **env explícito > YAML não-vazio > fallback hardcoded**. Em produ�
 **Fix**: defensive fallbacks in the mapper (see `token-validation.md §"Access token vs ID token"`):
 
 ```typescript
+// null, not `sub`: the account number is an identity, never a display name.
 const operatorName =
-  payload.name ?? payload.preferred_username ?? payload.email ?? payload.sub;
+  payload.name ?? payload.preferred_username ?? payload.email ?? null;
 const tenantId =
   payload['urn:zitadel:iam:org:id'] ?? options.defaultTenant ?? '';
 ```
 
-Don't try to enrich the AT with profile claims — that's not how OAuth/OIDC works. Either accept the minimal AT (recommended) or call userinfo from the backend (extra round-trip per request, generally not worth it).
+Don't try to enrich the AT with profile claims — that's not how OAuth/OIDC works. Either accept the minimal AT (recommended) or, when you must show who did something, call userinfo from the backend without making the request wait: `token-validation.md §"Showing the author's name in an audit trail"`.
 
 ⚠️ **A second, duller cause with the same face: the validator is reading a different audience than you are.** Quirk 13 covers the audience going stale after a volume reset; the variant that hides better is **two env files in the same repo that disagree**, where which one wins depends on how the process was started (exported into the environment vs. loaded by a dotenv call, with or without `override`). Measured 2026-09-18: `.env` and `.env.local` differed on the audience alone — every other key matched — so the backend authenticated fine when started one way and answered `401 jwt_invalido` when started the other, with no configuration change in between and nothing in the logs naming a file.
 

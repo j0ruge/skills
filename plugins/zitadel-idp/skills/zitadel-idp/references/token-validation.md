@@ -9,6 +9,7 @@ This reference covers validating Zitadel-issued access tokens in a backend. Exam
 - [Audience: project ID, not client ID](#audience-project-id-not-client-id)
 - [JWKS caching](#jwks-caching)
 - [Access token vs ID token — what's actually inside](#access-token-vs-id-token--whats-actually-inside)
+  - [Showing the author's name in an audit trail](#showing-the-authors-name-in-an-audit-trail)
 - [Mapping claims to your `AuthContext`](#mapping-claims-to-your-authcontext)
 - [Express middleware pattern](#express-middleware-pattern)
 - [Authorization on top of validation](#authorization-on-top-of-validation)
@@ -119,11 +120,52 @@ That's a feature, not a bug: OAuth/OIDC intentionally separate access tokens (au
 | Field | Primary | Fallback chain |
 |-------|---------|----------------|
 | `operatorId` | `payload.sub` | (no fallback — reject if missing) |
-| `operatorName` | `payload.name` | `preferred_username` → `email` → `payload.sub` |
+| `operatorName` | `payload.name` | `preferred_username` → `email` → `null` (never `sub`: the account number would show on screen and be stored as the person's name) |
 | `tenantId` | `payload['urn:zitadel:iam:org:id']` | `defaultTenant` env (single-tenant deploys) |
 | `roles` | `Object.keys(payload['urn:zitadel:iam:org:project:roles'])` | translate via your ACL table; default `[]` |
 
-If you really need `name`/`email`/`org:id` in the request lifecycle (e.g., for audit logging with display names), call `/oidc/v1/userinfo` with the bearer token from the backend — but expect an extra round-trip per request and cache the result.
+If you need `name`/`email`/`org:id` in the backend, `/oidc/v1/userinfo` answers with the same bearer token. Do not call it on every request: for display names, use the recipe below.
+
+### Showing the author's name in an audit trail
+
+The trail stores only the `sub`, and the screen needs a name. Calling userinfo inside every request ties your API to the IdP's uptime; copying the name into each record leaves the ones written during a failure nameless for good. Keep one `sub` → name table instead, join it on read, and fill it in the background:
+
+```typescript
+// Example windows, one project's choice: tune them.
+const AFTER_SUCCESS_MS = 60 * 60_000;
+const AFTER_FAILURE_MS = 60_000;
+const nextTry = new Map<string, number>(); // per process; one entry per account
+
+/** Call after authorization, WITHOUT await. Never throws: a name is not worth a failed request. */
+export async function refreshDisplayName(
+  issuer: string,
+  sub: string,     // from the already validated access token
+  bearer: string,  // the same token this request came with
+  save: (sub: string, name: string) => Promise<void>, // upsert
+): Promise<void> {
+  if (Date.now() < (nextTry.get(sub) ?? 0)) return;
+  nextTry.set(sub, Date.now() + AFTER_FAILURE_MS); // also dedupes concurrent requests
+  try {
+    const res = await fetch(new URL('/oidc/v1/userinfo', issuer), {
+      headers: { authorization: `Bearer ${bearer}` },
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!res.ok) return;
+    const info = (await res.json()) as { sub?: string; name?: string };
+    if (info.sub !== sub) return; // someone else's answer: discard it whole
+    const name = info.name?.trim();
+    if (name && name !== sub) await save(sub, name);
+    nextTry.set(sub, Date.now() + AFTER_SUCCESS_MS);
+  } catch {
+    // IdP down, slow or malformed: keep the stored name, retry after the failure window.
+  }
+}
+```
+
+- **Compare the `sub`.** OpenID Connect Core 1.0 [§5.3.2](https://openid.net/specs/openid-connect-core-1_0.html#UserInfoResponse) requires it against the ID Token's `sub`. The backend has no ID Token, so this applies the same check to the access token's.
+- **The login must request the `profile` scope**, or userinfo has no `name` to give.
+- **On read, `LEFT JOIN` the table** and show a neutral text ("name unavailable") when there is no row, never the `sub`. Old records gain a name when the person next signs in.
+- **Evidence (2026-12-30):** the pattern was tested against a simulated HTTP provider only (down, slow, `500`, another account's answer), and saving never waited for it. It was **not** exercised with a real Zitadel token: confirm the userinfo answer on your instance first.
 
 ## Mapping claims to your `AuthContext`
 
@@ -171,7 +213,7 @@ import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
 
 interface AuthContext {
   id: string;          // sub
-  name: string;
+  name: string | null; // null = unknown; never the sub
   roles: string[];
   tenantId: string;    // your domain tenant id, mapped from orgId
 }
@@ -214,10 +256,9 @@ function mapClaimsToAuthContext(payload: JWTPayload): AuthContext {
   return {
     id: String(payload.sub),
     // Defensive fallback chain: AT often lacks profile claims (see §"Access
-    // token vs ID token"). Reject the call only on missing `sub`.
-    name: String(
-      payload.name ?? payload.preferred_username ?? payload.email ?? payload.sub,
-    ),
+    // token vs ID token"). Reject the call only on missing `sub`, and never
+    // use `sub` as the name.
+    name: (payload.name ?? payload.preferred_username ?? payload.email ?? null) as string | null,
     roles,
     // Same here — `urn:zitadel:iam:org:id` is id_token-only. Single-tenant
     // deploys: fall back to a configured default. Multi-tenant: enrich via
@@ -266,7 +307,7 @@ Tradeoff: faster revocation at the cost of one extra round-trip per request. Mos
 | `INVALID_TOKEN: no sub` | Using a token from `client_credentials` flow without a user | Service-to-service tokens may lack `sub`. Either use machine-user grants or accept tokens without `sub` for these specific endpoints. |
 | Token lifetime is wrong for the app (too long to revoke, or too short for UX) | The lifetime belongs to the **instance** (default 12h), not to the OIDC app: no app field changes it | Change it for every app at once: `api-cheatsheet.md` §"Token lifetimes (instance-wide)". Extend the session with refresh tokens, not with a longer access token. |
 | Refresh answers `400 invalid_scope`, login is fine | The SPA repeats `urn:zitadel:iam:org:project:roles` on refresh, a claim name that Zitadel never granted as a scope | `spa-recipes.md` §"Recipe — Renewal refused with `invalid_scope`" |
-| 401 with `iss`/`aud`/`exp` correct, mapper returning null | Mapper requires `name`/`preferred_username`/`org:id` not present in AT | Fall back to `sub` for operatorName and `defaultTenant` for tenantId. See §"Access token vs ID token". |
+| 401 with `iss`/`aud`/`exp` correct, mapper returning null | Mapper requires `name`/`preferred_username`/`org:id` not present in AT | Accept a `null` operatorName (never `sub`) and fall back to `defaultTenant` for tenantId. See §"Access token vs ID token". |
 | `aud` only contains `clientId`, audience check fails | Missing `urn:zitadel:iam:org:project:id:<projectId>:aud` scope on the SPA | Add the scope to `VITE_OIDC_SCOPE` (or equivalent) and force users to re-login. |
 | 100% of `/api` requests return 401, JWT decoded by hand looks perfect, SPA falls into silent-renew loop and 429 follows | Backend Node can't validate the JWKS endpoint's TLS cert (self-signed/mkcert). `createRemoteJWKSet` fails the handshake before signature check. | Set `NODE_EXTRA_CA_CERTS=$(mkcert -CAROOT)/rootCA.pem` (or your local CA pem) on the backend process. See §"Trusting a self-signed JWKS endpoint from Node" below. |
 | 100% 401 right after a Zitadel `down -v` / volume reset, even though bootstrap succeeded | `OIDC_AUDIENCE`/`AUTH_AUDIENCE` in backend env is the **previous** projectId — volume reset regenerated all IDs | Re-derive audience from the fresh `bootstrap.json` on every boot. See `api-cheatsheet.md §"Re-reading bootstrap output after volume reset"`. |

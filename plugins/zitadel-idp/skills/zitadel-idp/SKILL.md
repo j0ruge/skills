@@ -1,7 +1,7 @@
 ---
 name: zitadel-idp
 metadata:
-  version: 0.28.5
+  version: 0.28.6
 description: "Self-hosted Zitadel v4 OIDC field guide — a numbered quirk catalogue, working docker-compose and an idempotent TypeScript bootstrap. High-friction traps: FirstInstance env placement, JWT/JWKS over self-signed HTTPS, `--tlsMode external` and the console's mixed-content `Failed to fetch`, v2.66→v4, API v1→v2, silent-renew, 401 storms, UI language from the `locale` claim. Triggers — zitadel, oidc self-hosted, JWKS, masterkey, v2.66→v4, tlsMode external, pre-cutover check, locale claim."
 ---
 
@@ -71,7 +71,7 @@ These bite first-time Zitadel integrators consistently. One line per quirk; the 
 8. Grants search is the global `/management/v1/users/grants/_search`; the per-user path answers `405`.
 9. `loginV2.required=true` is the default from v3 on; without the Login UI v2 container the authorize flow hits `{"code":5,"message":"Not Found"}`.
 10. `/silent-renew` must be in the app's `redirectUris`, or every `prompt=none` returns `400` and the SPA loops.
-11. Access tokens carry no profile claims (`name`, `email`, org id); fall back to `sub`.
+11. Access tokens carry no profile claims (`name`, `email`, org id); no name means `null`, never `sub`.
 12. JWKS over self-signed HTTPS needs `NODE_EXTRA_CA_CERTS`; otherwise 100% of requests 401.
 13. A Zitadel volume reset regenerates `projectId` and `clientId`; re-derive them from `bootstrap.json` on every boot.
 14. `PUT …/oidc_config` replaces the whole config: a field the body omits (`loginVersion`) resets with `200`, so PUT the full `oidcConfig` from the GET and re-read; an unchanged body returns `400 COMMAND-1m88i "No changes"`, a no-op.

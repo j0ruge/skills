@@ -1,5 +1,21 @@
 # Changelog — zitadel-idp
 
+## [0.28.6] — 2026-12-30
+
+### Fixed
+
+- **O `sub` não serve de nome** (Quirk 11 no `SKILL.md` e em `quirks.md`; tabela, código e armadilhas de
+  `token-validation.md`; código de `troubleshooting.md`). **O quê**: a cadeia de reserva do nome terminava em `sub`; agora
+  termina em `null`. A falta do nome segue sem virar 401. **Por quê**: o access token do Zitadel não traz nome, então a
+  reserva era o caso comum, e o número da conta ia para a tela e para o registro de auditoria como nome da pessoa.
+
+### Added
+
+- **Receita "Showing the author's name in an audit trail"** (`token-validation.md`). **O quê**: uma tabela `sub` → nome,
+  juntada na leitura e preenchida pelo userinfo sem o pedido esperar, com o `sub` da resposta comparado ao do token.
+  **Por quê**: um texto desaconselhava o userinfo e o outro o indicava, e nenhum dizia como. O padrão foi provado só com
+  provedor simulado, e a receita diz isso.
+
 ## [0.28.5] — 2026-12-30
 
 ### Added
